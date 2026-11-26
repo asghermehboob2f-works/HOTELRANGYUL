@@ -1,0 +1,116 @@
+# ==============================================================================
+# Rangyul Group of Hotels - Production Apache Configuration (.htaccess)
+# Clean Pretty URLs (Removes .html), HTTPS Enforcement, Security & Caching
+# ==============================================================================
+
+Options -MultiViews
+RewriteEngine On
+RewriteBase /
+
+# ------------------------------------------------------------------------------
+# 1. FORCE HTTPS
+# ------------------------------------------------------------------------------
+RewriteCond %{HTTPS} off
+RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [R=301,L]
+
+# ------------------------------------------------------------------------------
+# 2. CANONICALIZE HOME: Redirect /index.html and /index to /
+# ------------------------------------------------------------------------------
+RewriteCond %{THE_REQUEST} ^[A-Z]{3,}\s/+index(?:\.html)?[\s?] [NC]
+RewriteRule ^(.*)index(?:\.html)?$ /$1 [R=301,L,NE]
+
+# ------------------------------------------------------------------------------
+# 3. LEGACY ASSET 301 REDIRECTS (Preserves SEO & Image Search Equity)
+# ------------------------------------------------------------------------------
+RewriteRule ^images/(.*)$ /assets/images/$1 [R=301,L]
+RewriteRule ^(hero-[0-9]+\.jpg|resort-[a-z]+\.jpg|galaxy-[0-9]+\.jpg|logo\.(?:png|ico))$ /assets/images/$1 [R=301,L]
+RewriteRule ^(styles|contact|galaxy-hotel|hotel-rangyul|rangyul-resort|guide-styles|legal-styles)\.css$ /assets/css/$1.css [R=301,L]
+RewriteRule ^(script|contact|galaxy-hotel|hotel-rangyul|rangyul-resort)\.js$ /assets/js/$1.js [R=301,L]
+
+# ------------------------------------------------------------------------------
+# 4. EXTERNAL REDIRECT: Redirect /page.html to clean URL /page (301 Permanent)
+# Prevents duplicate content and informs search engines of canonical clean URLs
+# ------------------------------------------------------------------------------
+RewriteCond %{THE_REQUEST} ^[A-Z]{3,}\s/+([^.]+)\.html[\s?] [NC]
+RewriteRule ^ /%1 [R=301,L,NE]
+
+# ------------------------------------------------------------------------------
+# 5. REMOVE TRAILING SLASH FROM NON-DIRECTORIES
+# Ensures consistent URL format without double-slash issues
+# ------------------------------------------------------------------------------
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{THE_REQUEST} \s/(.+?)/+[?\s]
+RewriteRule ^(.+?)/$ /$1 [R=301,L]
+
+# ------------------------------------------------------------------------------
+# 6. INTERNAL REWRITE: Map clean /page to /page.html if .html file exists
+# ------------------------------------------------------------------------------
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME}\.html -f
+RewriteRule ^(.*)$ $1.html [L,QSA]
+
+# ------------------------------------------------------------------------------
+# 7. SECURITY HEADERS
+# ------------------------------------------------------------------------------
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set X-XSS-Protection "1; mode=block"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+</IfModule>
+
+# ------------------------------------------------------------------------------
+# 8. MIME TYPES & ENCODING
+# ------------------------------------------------------------------------------
+AddDefaultCharset UTF-8
+AddType image/x-icon .ico
+AddType text/plain .txt
+AddType application/xml .xml
+AddType application/json .json
+
+# ------------------------------------------------------------------------------
+# 9. COMPRESSION (mod_deflate / mod_brotli)
+# ------------------------------------------------------------------------------
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css text/javascript application/javascript application/json application/xml image/svg+xml
+</IfModule>
+
+# ------------------------------------------------------------------------------
+# 10. BROWSER CACHING (mod_expires)
+# ------------------------------------------------------------------------------
+<IfModule mod_expires.c>
+    ExpiresActive On
+    ExpiresDefault "access plus 1 month"
+    
+    # Favicon and Images
+    ExpiresByType image/x-icon "access plus 1 year"
+    ExpiresByType image/jpeg "access plus 1 year"
+    ExpiresByType image/png "access plus 1 year"
+    ExpiresByType image/webp "access plus 1 year"
+    ExpiresByType image/svg+xml "access plus 1 year"
+    
+    # CSS & JavaScript
+    ExpiresByType text/css "access plus 1 month"
+    ExpiresByType text/javascript "access plus 1 month"
+    ExpiresByType application/javascript "access plus 1 month"
+    
+    # HTML & Data (always fresh, no stale cache)
+    ExpiresByType text/html "access plus 0 seconds"
+    ExpiresByType application/json "access plus 0 seconds"
+    ExpiresByType application/xml "access plus 0 seconds"
+    ExpiresByType text/plain "access plus 0 seconds"
+</IfModule>
+
+<IfModule mod_headers.c>
+    <FilesMatch "\.(html|htm)$">
+        Header set Cache-Control "no-cache, no-store, must-revalidate"
+        Header set Pragma "no-cache"
+        Header set Expires 0
+    </FilesMatch>
+</IfModule>
+
+# ------------------------------------------------------------------------------
+# 11. ERROR HANDLING (Branded 404 Fallback)
+# ------------------------------------------------------------------------------
+ErrorDocument 404 /404.html

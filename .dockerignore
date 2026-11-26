@@ -1,0 +1,7 @@
+.git
+.github
+.vscode
+docs
+tools
+*.bat
+*.tmp

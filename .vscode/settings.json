@@ -1,0 +1,18 @@
+{
+  "liveServer.settings.port": 5500,
+  "liveServer.settings.rewriterules": [
+    { "^/hotel-rangyul$": "/hotel-rangyul.html" },
+    { "^/rangyul-resort$": "/rangyul-resort.html" },
+    { "^/galaxy-hotel$": "/galaxy-hotel.html" },
+    { "^/contact$": "/contact.html" },
+    { "^/guide-staying-in-kargil$": "/guide-staying-in-kargil.html" },
+    { "^/property-comparison$": "/property-comparison.html" },
+    { "^/suru-valley-travel-guide$": "/suru-valley-travel-guide.html" },
+    { "^/places-to-visit-kargil$": "/places-to-visit-kargil.html" },
+    { "^/ladakh-accommodation-guide$": "/ladakh-accommodation-guide.html" },
+    { "^/kargil-hotel-booking-guide$": "/kargil-hotel-booking-guide.html" },
+    { "^/kargil-travel-faq$": "/kargil-travel-faq.html" },
+    { "^/privacy-policy$": "/privacy-policy.html" },
+    { "^/terms-conditions$": "/terms-conditions.html" }
+  ]
+}

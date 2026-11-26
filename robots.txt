@@ -1,0 +1,47 @@
+# ==============================================================================
+# Rangyul Group of Hotels - robots.txt
+# Official Website: https://rangyulhotels.in
+# Multi-Platform Search Engine & AI Crawler Policy
+# ==============================================================================
+
+# Default Crawling Policy
+User-agent: *
+Allow: /
+Allow: /images/
+Allow: /logofav.ico
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /*?*quickBookingForm*
+Disallow: /*?*bookingModal*
+
+# Traditional Search Engines
+User-agent: Googlebot
+User-agent: Googlebot-Image
+User-agent: Googlebot-Mobile
+User-agent: Bingbot
+User-agent: Slurp
+User-agent: DuckDuckBot
+User-agent: BraveBot
+User-agent: YandexBot
+Allow: /
+
+# AI Search Engines & Grounding Crawlers (Real-Time Retrieval & Citations)
+User-agent: OAI-SearchBot
+User-agent: PerplexityBot
+User-agent: Claude-Web
+User-agent: Applebot
+User-agent: Applebot-Extended
+Allow: /
+
+# AI Knowledge & Training Crawlers
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: Google-Extended
+User-agent: Amazonbot
+User-agent: meta-externalagent
+User-agent: DeepSeekBot
+User-agent: Bytespider
+Allow: /
+
+# Sitemap Declarations
+Sitemap: https://rangyulhotels.in/sitemap.xml

@@ -1,0 +1,21 @@
+{
+  "name": "rangyul-hotels",
+  "version": "1.0.0",
+  "description": "Rangyul Group of Hotels - Official Website",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "validate": "python tools/validate_project.py",
+    "test": "node server.js --test"
+  },
+  "keywords": [
+    "hotels",
+    "kargil",
+    "ladakh",
+    "hospitality",
+    "resort"
+  ],
+  "author": "Rangyul Group of Hotels",
+  "license": "ISC"
+}
