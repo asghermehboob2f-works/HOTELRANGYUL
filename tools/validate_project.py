@@ -96,9 +96,10 @@ for hf in html_files:
     # Verify CSS links exist on disk
     css_links = re.findall(r'<link\s+rel=["\']stylesheet["\']\s+href=["\']([^"\']+)["\']', content, re.IGNORECASE)
     for cl in css_links:
-        if cl.startswith('http'):
+        clean_cl = cl.split('?')[0].split('#')[0]
+        if clean_cl.startswith('http') or clean_cl.startswith('//'):
             continue
-        if not os.path.exists(cl):
+        if not os.path.exists(clean_cl):
             errors.append(f"{hf}: Referenced CSS file missing on disk: {cl}")
         else:
             verified_css_count += 1
@@ -106,9 +107,10 @@ for hf in html_files:
     # Verify JS scripts exist on disk
     js_links = re.findall(r'<script\s+src=["\']([^"\']+)["\']', content, re.IGNORECASE)
     for jl in js_links:
-        if jl.startswith('http'):
+        clean_jl = jl.split('?')[0].split('#')[0]
+        if clean_jl.startswith('http') or clean_jl.startswith('//'):
             continue
-        if not os.path.exists(jl):
+        if not os.path.exists(clean_jl):
             errors.append(f"{hf}: Referenced JS file missing on disk: {jl}")
         else:
             verified_js_count += 1

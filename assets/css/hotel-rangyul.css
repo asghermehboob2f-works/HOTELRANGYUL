@@ -119,14 +119,14 @@
     transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.nav-link:hover,
-.nav-link.active {
+.nav-link:not(.nav-cta):hover,
+.nav-link:not(.nav-cta).active {
     color: #d4af37;
     letter-spacing: 1px;
 }
 
-.nav-link:hover::after,
-.nav-link.active::after {
+.nav-link:not(.nav-cta):hover::after,
+.nav-link:not(.nav-cta).active::after {
     width: 100%;
 }
 
@@ -2310,4 +2310,21 @@
     height: 3px;
     background: linear-gradient(90deg, transparent, var(--luxury-gold), transparent);
     margin: 1.5rem auto;
+}
+
+/* Robust Contact CTA styling with forced high-contrast text across all states */
+a.nav-cta,
+a.nav-link.nav-cta,
+a.nav-cta:hover,
+a.nav-cta:focus,
+a.nav-cta:active,
+a.nav-cta.active,
+a.nav-link.nav-cta:hover,
+a.nav-link.nav-cta:focus,
+a.nav-link.nav-cta:active,
+a.nav-link.nav-cta.active {
+    color: #000000 !important;
+    -webkit-text-fill-color: #000000 !important;
+    text-shadow: none !important;
+    font-weight: 700 !important;
 }
