@@ -773,52 +773,19 @@
     text-align: center;
 }
 
-.map-container {
+/* Neutralize any legacy .map-container collision from styles.css */
+.contact-map-section .map-container {
+    display: none !important;
+}
+
+/* Base styling for contact-map-wrapper */
+.contact-map-wrapper {
     position: relative;
     border-radius: 24px;
-    overflow: hidden;
-    border: 1px solid rgba(212, 175, 55, 0.25);
-    box-shadow: 
-        0 30px 80px rgba(0, 0, 0, 0.5),
-        inset 0 1px 0 rgba(255, 255, 255, 0.05);
-    height: var(--map-height);
     margin-bottom: 50px;
-}
-
-.map-background {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    background-size: cover;
-    background-position: center;
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    padding: 40px;
     isolation: isolate;
-}
-
-.map-background::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(
-        90deg,
-        rgba(10, 10, 10, 0.85) 0%,
-        rgba(10, 10, 10, 0.7) 30%,
-        rgba(10, 10, 10, 0.4) 100%
-    );
-    z-index: 1;
-}
-
-.map-overlay-content {
-    position: relative;
-    z-index: 2;
-    width: 450px;
-    max-width: 100%;
+    border: 1px solid rgba(212, 175, 55, 0.25);
+    overflow: hidden;
 }
 
 .map-info-card {
@@ -936,70 +903,97 @@
     transform: translateX(5px) rotate(10deg);
 }
 
-/* ==================== RIGHT-SIDE MAP BOX & DESKTOP SPLIT LAYOUT ==================== */
-/* Hidden by default on mobile so mobile view remains untouched */
-.map-visual-box {
-    display: none;
+/* ==================== CONTACT MAP SECTION (SPLIT LAYOUT) ==================== */
+.contact-map-wrapper {
+    position: relative;
+    border-radius: 24px;
+    margin-bottom: 50px;
+    isolation: isolate;
+    border: 1px solid rgba(212, 175, 55, 0.25);
+    overflow: hidden;
 }
 
-@media (max-width: 768px) {
-    .map-visual-box {
-        display: none !important;
-    }
-}
-
-/* Desktop Split Layout (Screens 769px and above) */
-@media (min-width: 769px) {
-    .map-container {
-        height: auto !important;
-        min-height: 500px !important;
-        background: rgba(18, 18, 18, 0.75) !important;
-        border: 1px solid rgba(212, 175, 55, 0.25) !important;
-        border-radius: 24px !important;
-        padding: 24px !important;
-        box-shadow: 
-            0 30px 80px rgba(0, 0, 0, 0.5),
-            inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
-        margin-bottom: 50px !important;
-    }
-    
-    .map-background {
-        background-image: none !important;
-        padding: 0 !important;
-        height: auto !important;
-        min-height: 460px !important;
-        display: grid !important;
-        grid-template-columns: minmax(320px, 420px) 1fr !important;
-        gap: 24px !important;
-        align-items: stretch !important;
-    }
-    
-    .map-background::before {
-        display: none !important;
-    }
-    
-    .map-overlay-content {
-        width: 100% !important;
-        max-width: none !important;
+/* Mobile & Tablet (< 900px): Preserved as single container with background photo */
+@media (max-width: 899px) {
+    .contact-map-wrapper {
+        background-image: url('../images/map-placeholder.jpg') !important;
+        background-size: cover !important;
+        background-position: center !important;
+        background-repeat: no-repeat !important;
+        padding: 28px 18px !important;
         display: flex !important;
-        flex-direction: column !important;
-        height: 100% !important;
-        margin: 0 !important;
+        align-items: center !important;
+        justify-content: center !important;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5) !important;
+        min-height: 460px !important;
     }
     
-    .map-info-card {
-        height: 100% !important;
+    .contact-map-wrapper::before {
+        content: '' !important;
+        position: absolute !important;
+        inset: 0 !important;
+        background: rgba(10, 10, 10, 0.8) !important;
+        backdrop-filter: blur(2px) !important;
+        -webkit-backdrop-filter: blur(2px) !important;
+        z-index: 1 !important;
+        pointer-events: none !important;
+    }
+    
+    .contact-map-wrapper .map-info-card {
+        position: relative !important;
+        z-index: 2 !important;
+        width: 100% !important;
+        max-width: 520px !important;
+        margin: 0 auto !important;
+        padding: 30px 24px !important;
+        border-radius: 18px !important;
+        background: rgba(22, 22, 22, 0.96) !important;
+        border: 1px solid rgba(212, 175, 55, 0.3) !important;
+        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5) !important;
+        max-height: none !important;
+        overflow: visible !important;
+        height: auto !important;
+    }
+    
+    .contact-map-wrapper .map-visual-box {
+        display: none !important;
+    }
+}
+
+/* Desktop Screens (>= 900px): Clean 2-Box Split Layout across ALL screen sizes */
+@media (min-width: 900px) {
+    .contact-map-wrapper {
+        background: rgba(18, 18, 18, 0.85) !important;
+        background-image: none !important;
+        padding: 24px !important;
+        display: grid !important;
+        grid-template-columns: minmax(340px, 420px) 1fr !important;
+        gap: 28px !important;
+        align-items: stretch !important;
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+        min-height: 500px !important;
+    }
+    
+    .contact-map-wrapper::before {
+        display: none !important;
+    }
+    
+    .contact-map-wrapper .map-info-card {
         display: flex !important;
         flex-direction: column !important;
         justify-content: space-between !important;
-        background: rgba(24, 24, 24, 0.95) !important;
-        border: 1px solid rgba(212, 175, 55, 0.22) !important;
-        padding: 35px 28px !important;
+        background: rgba(24, 24, 24, 0.96) !important;
+        border: 1px solid rgba(212, 175, 55, 0.25) !important;
         border-radius: 20px !important;
+        padding: 38px 30px !important;
         box-shadow: 0 15px 40px rgba(0, 0, 0, 0.35) !important;
+        height: 100% !important;
+        min-height: 460px !important;
+        max-height: none !important;
+        overflow: visible !important;
     }
     
-    .map-visual-box {
+    .contact-map-wrapper .map-visual-box {
         display: block !important;
         position: relative !important;
         border-radius: 20px !important;
@@ -1010,48 +1004,36 @@
         background-size: cover !important;
         background-position: center !important;
         background-repeat: no-repeat !important;
-        min-height: 450px !important;
         height: 100% !important;
+        min-height: 460px !important;
         width: 100% !important;
         box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45) !important;
         text-decoration: none !important;
         isolation: isolate !important;
         cursor: pointer !important;
+        transition: transform 0.4s var(--transition-gentle), border-color 0.4s ease, box-shadow 0.4s ease !important;
     }
     
-    .map-visual-image {
+    .contact-map-wrapper .map-visual-box:hover {
+        transform: translateY(-2px) !important;
+        border-color: var(--luxury-gold) !important;
+        box-shadow: 0 25px 60px rgba(212, 175, 55, 0.25) !important;
+    }
+    
+    .contact-map-wrapper .map-visual-image {
         position: absolute !important;
         inset: 0 !important;
         width: 100% !important;
         height: 100% !important;
         object-fit: cover !important;
         object-position: center !important;
-        transition: transform 0.7s var(--transition-gentle), filter 0.5s ease !important;
         display: block !important;
         z-index: 0 !important;
+        transition: transform 0.6s var(--transition-gentle) !important;
     }
     
-    .map-visual-overlay {
-        position: absolute !important;
-        inset: 0 !important;
-        background: linear-gradient(
-            to bottom,
-            rgba(0, 0, 0, 0.15) 0%,
-            transparent 35%,
-            rgba(0, 0, 0, 0.6) 100%
-        ) !important;
-        z-index: 1 !important;
-        transition: background 0.4s ease !important;
-        pointer-events: none !important;
-    }
-    
-    .map-visual-box:hover .map-visual-image {
-        transform: scale(1.04) !important;
-        filter: brightness(1.06) !important;
-    }
-    
-    .map-visual-box:hover .map-visual-overlay {
-        background: rgba(0, 0, 0, 0.05) !important;
+    .contact-map-wrapper .map-visual-box:hover .map-visual-image {
+        transform: scale(1.03) !important;
     }
 }
 
@@ -1348,58 +1330,38 @@
     .contact-form-section {
         padding: 30px;
     }
-    /* ==================== MOBILE OPTIMIZATION FOR MAP SECTION ==================== */
+    
+    .tips-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .modal-content {
+        padding: 40px 30px;
+    }
+    
+    .modal-icon {
+        font-size: 60px;
+    }
+    
+    .modal-content h3 {
+        font-size: 1.8rem;
+    }
+}
 
+/* ==================== MOBILE OPTIMIZATION FOR MAP SECTION ==================== */
 @media (max-width: 768px) {
-    /* Map Container Optimization */
-    .map-container {
-        height: auto !important;
-        min-height: unset !important;
-        border-radius: 16px;
-        margin-bottom: 40px;
-    }
-    
-    .map-background {
-        padding: 24px 16px !important;
-        height: auto !important;
-        min-height: 480px !important;
-        justify-content: center !important;
-        align-items: center !important;
-        display: flex !important;
-    }
-    
-    .map-overlay-content {
-        width: 100% !important;
-        max-width: 500px !important;
-        margin: 0 auto !important;
-    }
-    
     .map-info-card {
         padding: 28px 20px !important;
         border-radius: 16px !important;
         max-height: none !important;
         overflow: visible !important;
+        height: auto !important;
     }
     
     .map-info-card h3 {
         font-size: 1.4rem;
         margin-bottom: 20px;
         padding-right: 0;
-    }
-    
-    .map-address {
-        margin-bottom: 20px;
-        padding-bottom: 20px;
-    }
-    
-    .map-address p {
-        font-size: 1rem;
-        line-height: 1.5;
-    }
-    
-    .map-address p strong {
-        display: block;
-        margin-bottom: 5px;
     }
     
     .map-access {
@@ -1476,7 +1438,6 @@
         line-height: 1.5;
     }
     
-    /* Remove the icon container from tip cards */
     .tip-card i {
         display: none;
     }
@@ -1484,37 +1445,17 @@
 
 @media (max-width: 480px) {
     /* Further optimization for small phones */
-    .map-container {
-        border-radius: 12px;
-        margin-bottom: 30px;
-    }
-    
-    .map-background {
-        padding: 16px 12px;
-        height: auto;
-        min-height: 440px;
-    }
-    
     .map-info-card {
-        padding: 22px 16px;
-        max-height: none;
-        overflow: visible;
+        padding: 22px 16px !important;
+        max-height: none !important;
+        overflow: visible !important;
+        height: auto !important;
     }
     
     .map-info-card h3 {
         font-size: 1.2rem;
         text-align: center;
         margin-bottom: 15px;
-    }
-    
-    .map-address {
-        margin-bottom: 15px;
-        padding-bottom: 15px;
-    }
-    
-    .map-address p {
-        font-size: 0.9rem;
-        text-align: center;
     }
     
     .map-access {
@@ -1545,7 +1486,6 @@
         font-size: 16px;
     }
     
-    /* Transportation Tips for small phones */
     .transportation-tips {
         padding: 25px 16px;
         margin-top: 25px;
@@ -1571,22 +1511,15 @@
 
 /* Extra Small Phones (iPhone SE, etc.) */
 @media (max-width: 375px) {
-    .map-background {
-        height: 320px;
-        padding: 12px;
-    }
-    
     .map-info-card {
-        padding: 18px 14px;
-        max-height: 280px;
+        padding: 18px 14px !important;
+        max-height: none !important;
+        overflow: visible !important;
+        height: auto !important;
     }
     
     .map-info-card h3 {
         font-size: 1.1rem;
-    }
-    
-    .map-address p {
-        font-size: 0.85rem;
     }
     
     .map-access li {
@@ -1653,53 +1586,14 @@
     }
 }
 
-/* Mobile Landscape Mode Optimization */
-@media (max-width: 768px) and (max-height: 500px) and (orientation: landscape) {
-    .map-container {
-        height: 300px;
-    }
-    
-    .map-background {
-        height: 300px;
-    }
-    
-    .map-info-card {
-        max-height: 250px;
-        padding: 15px;
-    }
-    
-    .map-info-card h3 {
-        font-size: 1.2rem;
-        margin-bottom: 10px;
-    }
-    
-    .map-address,
-    .map-access {
-        margin-bottom: 15px;
-        padding-bottom: 15px;
-    }
-    
-    .map-access li {
-        margin-bottom: 5px;
-        font-size: 0.8rem;
-    }
-    
-    .map-directions-btn {
-        padding: 10px 15px;
-        font-size: 0.9rem;
-    }
-}
-
 /* Accessibility Improvements for Mobile */
 @media (max-width: 768px) {
-    /* Ensure tap targets are large enough */
     .map-directions-btn,
     .tip-card {
         min-height: 44px;
         min-width: 44px;
     }
     
-    /* Improve text readability */
     .map-info-card p,
     .map-access li,
     .tip-card p {
@@ -1707,7 +1601,6 @@
         letter-spacing: 0.01em;
     }
     
-    /* Better contrast for outdoor viewing */
     .map-info-card {
         background: rgba(20, 20, 20, 0.98);
         border: 1px solid rgba(212, 175, 55, 0.4);
@@ -1718,48 +1611,6 @@
     }
 }
 
-/* Loading state for map image */
-@media (max-width: 768px) {
-    .map-background {
-        position: relative;
-    }
-    
-    .map-background::after {
-        content: 'Loading map...';
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        color: var(--luxury-gold);
-        font-family: var(--font-cinzel);
-        font-size: 1rem;
-        opacity: 0;
-        transition: opacity 0.3s ease;
-        z-index: 2;
-    }
-    
-    .map-background.loading::after {
-        opacity: 1;
-    }
-}
-
-    
-    .tips-grid {
-        grid-template-columns: 1fr;
-    }
-    
-    .modal-content {
-        padding: 40px 30px;
-    }
-    
-    .modal-icon {
-        font-size: 60px;
-    }
-    
-    .modal-content h3 {
-        font-size: 1.8rem;
-    }
-}
 
 /* Small Mobile */
 @media (max-width: 480px) {

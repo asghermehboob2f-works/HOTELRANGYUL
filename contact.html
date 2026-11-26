@@ -29,7 +29,7 @@
     <meta name="theme-color" content="#0c1017">
 
     <link rel="stylesheet" href="assets/css/styles.css?v=2.1">
-    <link rel="stylesheet" href="assets/css/contact.css?v=2.5">
+    <link rel="stylesheet" href="assets/css/contact.css?v=2.7">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700;800;900&family=Playfair+Display:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -373,33 +373,29 @@
                 <p class="contact-section-subtitle">Strategic locations with breathtaking Himalayan views</p>
             </div>
             
-            <div class="map-container">
-                <div class="map-background" style="background-image: url('assets/images/map-placeholder.jpg');" aria-label="Map showing Rangyul Group of Hotels location in Kargil, Ladakh">
-                    <!-- Left: How to Reach Information Card -->
-                    <div class="map-overlay-content">
-                        <div class="map-info-card">
-                            <div class="map-access">
-                                <h4><i class="fas fa-route"></i> How to Reach</h4>
-                                <ul>
-                                    <li><strong>From Srinagar:</strong> 204 km via NH1 (6-7 hours)</li>
-                                    <li><strong>From Leh:</strong> 234 km via NH1 (7-8 hours)</li>
-                                    <li><strong>Nearest Airport:</strong> Kargil Airport (10 km)</li>
-                                    <li><strong>Nearest Helipad:</strong> Kargil Helipad (5 km)</li>
-                                </ul>
-                            </div>
-                            <a href="https://maps.app.goo.gl/FqzzGQ9WNFZTBAbDA" target="_blank" rel="noopener noreferrer" class="map-directions-btn" id="directionsBtn">
-                                <i class="fas fa-directions"></i>
-                                <span>Get Directions on Google Maps</span>
-                            </a>
-                        </div>
+            <!-- Location Map & Access Section -->
+            <div class="contact-map-wrapper" aria-label="Map showing Rangyul Group of Hotels location in Kargil, Ladakh">
+                <!-- Left Box: How to Reach Information Card -->
+                <div class="map-info-card">
+                    <div class="map-access">
+                        <h4><i class="fas fa-route"></i> How to Reach</h4>
+                        <ul>
+                            <li><strong>From Srinagar:</strong> 204 km via NH1 (6-7 hours)</li>
+                            <li><strong>From Leh:</strong> 234 km via NH1 (7-8 hours)</li>
+                            <li><strong>Nearest Airport:</strong> Kargil Airport (10 km)</li>
+                            <li><strong>Nearest Helipad:</strong> Kargil Helipad (5 km)</li>
+                        </ul>
                     </div>
-                    
-                    <!-- Right: Dedicated Desktop Satellite Map Box -->
-                    <a href="https://maps.app.goo.gl/FqzzGQ9WNFZTBAbDA" target="_blank" rel="noopener noreferrer" class="map-visual-box" style="background-image: url('assets/images/map-placeholder.jpg');" aria-label="Open Hotel Rangyul location on Google Maps">
-                        <img src="assets/images/map-placeholder.jpg" alt="Satellite view of Hotel Rangyul location in Baroo, Kargil" class="map-visual-image" loading="eager">
-                        <div class="map-visual-overlay"></div>
+                    <a href="https://maps.app.goo.gl/FqzzGQ9WNFZTBAbDA" target="_blank" rel="noopener noreferrer" class="map-directions-btn" id="directionsBtn">
+                        <i class="fas fa-directions"></i>
+                        <span>Get Directions on Google Maps</span>
                     </a>
                 </div>
+                
+                <!-- Right Box: Dedicated Desktop Satellite Map Photo (Clean, no buttons) -->
+                <a href="https://maps.app.goo.gl/FqzzGQ9WNFZTBAbDA" target="_blank" rel="noopener noreferrer" class="map-visual-box" aria-label="Open Hotel Rangyul location on Google Maps">
+                    <img src="assets/images/map-placeholder.jpg" alt="Satellite view of Hotel Rangyul location in Baroo, Kargil" class="map-visual-image" loading="eager">
+                </a>
             </div>
             
             <div class="transportation-tips">
