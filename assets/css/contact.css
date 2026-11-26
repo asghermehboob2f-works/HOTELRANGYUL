@@ -712,20 +712,39 @@
 }
 
 .form-assurance {
-    color: rgba(245, 241, 232, 0.6);
-    font-size: 0.9rem;
+    color: rgba(245, 241, 232, 0.7);
+    font-size: 0.85rem;
     text-align: center;
     line-height: 1.5;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    margin-top: 10px;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 15px;
+    letter-spacing: 0.3px;
 }
 
-.form-assurance i {
+.form-assurance span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.form-assurance .assurance-dot {
+    color: var(--luxury-gold);
+    opacity: 0.6;
+    font-size: 0.75rem;
+}
+
+.form-assurance i.fa-shield-alt {
     color: #4CAF50;
-    font-size: 14px;
+    font-size: 13px;
+}
+
+.form-assurance i.fa-whatsapp {
+    color: #25d366;
+    font-size: 15px;
 }
 
 /* ==================== MAP SECTION ==================== */
