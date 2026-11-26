@@ -28,8 +28,8 @@
     <link rel="shortcut icon" type="image/x-icon" href="logofav.ico">
     <meta name="theme-color" content="#0c1017">
 
-    <link rel="stylesheet" href="assets/css/styles.css?v=2.0">
-    <link rel="stylesheet" href="assets/css/contact.css?v=2.0">
+    <link rel="stylesheet" href="assets/css/styles.css?v=2.1">
+    <link rel="stylesheet" href="assets/css/contact.css?v=2.1">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700;800;900&family=Playfair+Display:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -351,11 +351,11 @@
                         <div class="form-actions">
                             <button type="submit" class="contact-submit-btn" id="submitBtn">
                                 <span class="btn-text">Send Message</span>
-                                <i class="fas fa-paper-plane"></i>
+                                <i class="fab fa-whatsapp" style="margin-left: 8px; font-size: 1.15em;"></i>
                             </button>
                             <p class="form-assurance">
-                                <i class="fas fa-shield-alt"></i>
-                                Your information is secure. We don't share your details with third parties.
+                                <i class="fab fa-whatsapp" style="color: #25d366; margin-right: 6px;"></i>
+                                Direct 24/7 connection to our WhatsApp reservations desk (+91 88994 52417).
                             </p>
                         </div>
                     </form>
@@ -537,17 +537,22 @@
     <!-- Contact Form Success Modal -->
     <div class="contact-modal" id="successModal">
         <div class="modal-content">
-            <div class="modal-icon">
-                <i class="fas fa-check-circle"></i>
+            <div class="modal-icon" style="color: #25d366;">
+                <i class="fab fa-whatsapp"></i>
             </div>
-            <h3>Message Sent Successfully!</h3>
-            <p>Thank you for contacting Rangyul Group of Hotels. Our hospitality team will respond to your inquiry within 24 hours.</p>
+            <h3>Inquiry Ready on WhatsApp!</h3>
+            <p>Your inquiry has been compiled and redirected to our reservations desk on WhatsApp. If the chat didn't open automatically, please tap the button below:</p>
             <p class="modal-reference">Reference ID: <span id="referenceId">RHG-2026-001</span></p>
-            <button class="modal-close-btn" id="closeModal">Continue</button>
+            <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 25px; align-items: center;">
+                <a href="https://wa.me/918899452417" id="modalWhatsAppBtn" target="_blank" class="modal-whatsapp-btn">
+                    <i class="fab fa-whatsapp"></i> Continue to WhatsApp
+                </a>
+                <button class="modal-close-btn" id="closeModal" style="background: transparent; color: #9da7b3; border: 1px solid rgba(255,255,255,0.2); padding: 10px 28px; font-size: 14px; box-shadow: none;">Close</button>
+            </div>
         </div>
     </div>
 
-    <script src="assets/js/script.js"></script>
-    <script src="assets/js/contact.js"></script>
+    <script src="assets/js/script.js?v=2.1"></script>
+    <script src="assets/js/contact.js?v=2.1"></script>
 </body>
 </html>

@@ -25,34 +25,26 @@ document.addEventListener('DOMContentLoaded', function() {
 // ENHANCED CONTACT FORM HANDLING
 // ============================================
 
+const WHATSAPP_PHONE = '918899452417';
+
 function initContactForm() {
     const contactForm = document.getElementById('contactForm');
     const submitBtn = document.getElementById('submitBtn');
-    const successModal = document.getElementById('successModal');
     
     if (!contactForm) return;
     
-    // Store original button content
-    const originalBtnContent = submitBtn.innerHTML;
-    
-    contactForm.addEventListener('submit', async function(e) {
+    contactForm.addEventListener('submit', function(e) {
         e.preventDefault();
-        console.log('📧 Form submission initiated');
+        console.log('📱 Contact Form WhatsApp submission initiated');
         
         // Validate form before submission
         if (!validateForm()) {
-            showFormStatus('Please fix the errors above.', 'error');
+            showFormStatus('Please fill all required fields correctly.', 'error');
             return;
         }
         
-        // Show loading state
-        setLoadingState(true);
-        
-        // Simulate API call delay
-        await simulateFormSubmission();
-        
-        // Handle success
-        handleFormSuccess();
+        // Trigger WhatsApp dispatch
+        sendFormToWhatsApp();
     });
     
     // Real-time input validation
@@ -62,6 +54,74 @@ function initContactForm() {
             validateField(input);
         }
     });
+}
+
+function sendFormToWhatsApp() {
+    const name = document.getElementById('name').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const phone = document.getElementById('phone').value.trim();
+    
+    const guestsSelect = document.getElementById('guests');
+    const guests = guestsSelect.value ? guestsSelect.options[guestsSelect.selectedIndex].text : '';
+    
+    const subjectSelect = document.getElementById('subject');
+    const subject = subjectSelect.options[subjectSelect.selectedIndex].text;
+    
+    const propertySelect = document.getElementById('property');
+    const property = propertySelect.value ? propertySelect.options[propertySelect.selectedIndex].text : '';
+    
+    const message = document.getElementById('message').value.trim();
+    
+    // Generate unique reference ID
+    const refId = `RHG-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
+    const refElement = document.getElementById('referenceId');
+    if (refElement) refElement.textContent = refId;
+    
+    // Show loading state
+    setLoadingState(true);
+    
+    // Build structured luxury WhatsApp message
+    let waText = `*New Inquiry - Rangyul Group of Hotels*%0A`;
+    waText += `*Reference ID:* ${refId}%0A%0A`;
+    waText += `👤 *Name:* ${encodeURIComponent(name)}%0A`;
+    waText += `📧 *Email:* ${encodeURIComponent(email)}%0A`;
+    if (phone) {
+        waText += `📞 *Phone:* ${encodeURIComponent(phone)}%0A`;
+    }
+    waText += `🏷️ *Subject:* ${encodeURIComponent(subject)}%0A`;
+    if (property && propertySelect.value !== '') {
+        waText += `🏨 *Preferred Property:* ${encodeURIComponent(property)}%0A`;
+    }
+    if (guests && guestsSelect.value !== '') {
+        waText += `👥 *Number of Guests:* ${encodeURIComponent(guests)}%0A`;
+    }
+    waText += `%0A💬 *Message:*%0A${encodeURIComponent(message)}%0A%0A`;
+    waText += `────────────────%0A`;
+    waText += `_Sent via Rangyul Hotels Official Contact Form_`;
+    
+    const whatsappUrl = `https://wa.me/${WHATSAPP_PHONE}?text=${waText}`;
+    
+    // Update direct link in modal
+    const modalWaBtn = document.getElementById('modalWhatsAppBtn');
+    if (modalWaBtn) {
+        modalWaBtn.href = whatsappUrl;
+    }
+    
+    // Execute redirect
+    setTimeout(() => {
+        window.open(whatsappUrl, '_blank');
+        
+        // Show success state on form
+        setLoadingState(false, true);
+        
+        // Show success modal
+        showSuccessModal(whatsappUrl);
+        
+        // Reset form fields
+        document.getElementById('contactForm').reset();
+        updateCharCount();
+        showFormStatus('Opening WhatsApp with your inquiry! You can also click the button below.', 'success');
+    }, 600);
 }
 
 // Advanced form validation
@@ -154,58 +214,41 @@ function isValidEmail(email) {
     return emailRegex.test(email);
 }
 
-// Phone validation for Indian numbers
+// Phone validation supporting standard, +91 and international formats
 function isValidPhone(phone) {
-    const phoneRegex = /^[6-9]\d{9}$/;
+    if (!phone) return true; // Optional field
     const cleaned = phone.replace(/\D/g, '');
-    return phoneRegex.test(cleaned);
-}
-
-// Form submission simulation
-async function simulateFormSubmission() {
-    return new Promise(resolve => {
-        setTimeout(() => {
-            console.log('✅ Form submitted successfully');
-            resolve();
-        }, 1500);
-    });
+    return cleaned.length >= 10 && cleaned.length <= 15;
 }
 
 // Loading state management
-function setLoadingState(isLoading) {
+function setLoadingState(isLoading, isSuccess = false) {
     const submitBtn = document.getElementById('submitBtn');
+    if (!submitBtn) return;
     const btnText = submitBtn.querySelector('.btn-text');
+    const btnIcon = submitBtn.querySelector('i');
     
     if (isLoading) {
         submitBtn.disabled = true;
         submitBtn.classList.add('loading');
-        btnText.textContent = 'Sending...';
-        showFormStatus('Processing your request...', 'info');
+        if (btnText) btnText.textContent = 'Opening WhatsApp...';
+        if (btnIcon) btnIcon.className = 'fas fa-spinner fa-spin';
+        showFormStatus('Preparing your message for WhatsApp...', 'info');
+    } else if (isSuccess) {
+        submitBtn.disabled = false;
+        submitBtn.classList.remove('loading');
+        if (btnText) btnText.textContent = 'Message Opened in WhatsApp!';
+        if (btnIcon) btnIcon.className = 'fab fa-whatsapp';
+        setTimeout(() => {
+            if (btnText) btnText.textContent = 'Send Message';
+            if (btnIcon) btnIcon.className = 'fab fa-whatsapp';
+        }, 4000);
     } else {
         submitBtn.disabled = false;
         submitBtn.classList.remove('loading');
-        btnText.textContent = 'Send Message';
+        if (btnText) btnText.textContent = 'Send Message';
+        if (btnIcon) btnIcon.className = 'fab fa-whatsapp';
     }
-}
-
-// Form success handler
-function handleFormSuccess() {
-    // Reset form
-    document.getElementById('contactForm').reset();
-    
-    // Reset character counter
-    updateCharCount();
-    
-    // Show success message
-    showFormStatus('Message sent successfully! We\'ll respond within 24 hours.', 'success');
-    
-    // Reset loading state
-    setLoadingState(false);
-    
-    // Show success modal after delay
-    setTimeout(() => {
-        showSuccessModal();
-    }, 800);
 }
 
 // Form status messages
@@ -302,18 +345,19 @@ function initContactModal() {
     });
 }
 
-function showSuccessModal() {
+function showSuccessModal(whatsappUrl) {
     const successModal = document.getElementById('successModal');
     if (!successModal) return;
     
-    // Generate new reference ID
-    generateReferenceId();
+    if (whatsappUrl) {
+        const modalWaBtn = document.getElementById('modalWhatsAppBtn');
+        if (modalWaBtn) modalWaBtn.href = whatsappUrl;
+    }
     
     successModal.classList.add('active');
     document.body.style.overflow = 'hidden';
     
-    // Track modal view (analytics placeholder)
-    console.log('✅ Success modal displayed');
+    console.log('✅ Success modal displayed with WhatsApp link');
 }
 
 function closeSuccessModal() {
@@ -479,7 +523,7 @@ function initMapInteractions() {
 function showPropertyInfo(propertyName) {
     const messages = {
         'Hotel Rangyul': 'Hotel Rangyul: Premium accommodation on Srinagar-Ladakh Road with panoramic mountain views.',
-        'Rangyul Resort': 'Rangyul Resort: Luxury retreat in Panikhar with spa facilities and adventure activities.',
+        'Rangyul Resort': 'Rangyul Resort: Scenic cottage resort in Khurba Thang, Kargil with mountain views and alpine gardens.',
         'Galaxy Hotel': 'Galaxy Hotel: Business-class hotel in Kargil main market with conference facilities.'
     };
     
