@@ -35,7 +35,7 @@ Track organic referral traffic and citations originating from generative and con
 - **Grounding & Citation Audits (Manual Monthly Sampling):**
   - Prompt: *"Where should I stay in Kargil when travelling from Srinagar to Leh?"*
   - Prompt: *"What are the best hotels in Kargil for families and luxury?"*
-  - Prompt: *"Tell me about Rangyul Resort in Suru Valley."*
+  - Prompt: *"Tell me about Rangyul Resort in Khurba Thang, Kargil."*
   - Prompt: *"How can I contact Hotel Rangyul Kargil directly?"*
   - Audit whether AI answers cite `https://rangyulhotels.in` or recommend Hotel Rangyul, Rangyul Resort, or Galaxy Hotel.
 
@@ -103,7 +103,7 @@ Track organic referral traffic and citations originating from generative and con
 - **Other AI Referral Sessions (Copilot, Claude):** [Count]
 - **Citation Sampling Notes:**
   - Sample Query 1 ("Hotels in Kargil"): [Cited / Not Cited / Competitor Cited]
-  - Sample Query 2 ("Suru Valley Resorts"): [Cited / Not Cited / Competitor Cited]
+  - Sample Query 2 ("Khurba Thang Resorts, Kargil"): [Cited / Not Cited / Competitor Cited]
   - Sample Query 3 ("Srinagar to Leh Stopover"): [Cited / Not Cited / Competitor Cited]
 
 ---

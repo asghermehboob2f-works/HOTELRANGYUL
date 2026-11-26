@@ -608,7 +608,7 @@ function initLeafletMap() {
             name: 'Rangyul Resort',
             lat: 34.5100,
             lng: 76.1350,
-            description: 'Suru Valley, Kargil - Valley View',
+            description: 'Khurba Thang, Kargil - Scenic Mountain Retreat',
             icon: '🏔️',
             color: '#d4af37'
         },

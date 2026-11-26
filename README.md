@@ -18,7 +18,7 @@ Official digital platform and direct booking gateway for **Rangyul Group of Hote
 | Property | Type | Location | Highlights |
 | :--- | :--- | :--- | :--- |
 | **Hotel Rangyul** | Premium Town Hotel | Baroo, Kargil | River/mountain view balconies, restaurant, 24/7 power & hot water, elevator |
-| **Rangyul Resort** | Eco-Luxury Resort | Suru Valley, Kargil | Glamping cottages, organic orchard, bonfire lawn, Nun-Kun mountain view |
+| **Rangyul Resort** | Eco-Luxury Resort | Khurba Thang, Kargil | Glamping cottages, organic orchard, bonfire lawn, Nun-Kun mountain view |
 | **Galaxy Hotel** | Heritage Center Hotel | Kargil Center | Close to main bazaar, spacious transit suites, private secure parking |
 
 ---
@@ -56,7 +56,7 @@ HOTELRANGYUL/
 │       ├── hero/             # High-res responsive hero sliders
 │       ├── legal/            # Privacy & terms visual assets
 │       ├── rangyul/          # Hotel Rangyul rooms, balcony views
-│       └── resort/           # Rangyul Resort cottages & Suru Valley views
+│       └── resort/           # Rangyul Resort cottages & mountain views
 ├── docs/                     # Technical architecture & deployment documentation
 │   ├── DEPLOYMENT-GUIDE.md   # Apache, Nginx, Docker, Vercel, Netlify deployment
 │   ├── nginx.conf            # Production Nginx virtual host with caching & security
