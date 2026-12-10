@@ -2360,7 +2360,7 @@ textarea.booking-input {
   pointer-events: none;
 }
 
-.map-container {
+.map-section .map-container {
   display: grid;
   grid-template-columns: 1fr 2fr;
   gap: 40px;
@@ -2374,7 +2374,7 @@ textarea.booking-input {
   backdrop-filter: blur(10px);
 }
 
-.map-container::before {
+.map-section .map-container::before {
   content: '';
   position: absolute;
   top: 0;
@@ -2403,21 +2403,21 @@ textarea.booking-input {
 .map-instruction {
   color: rgba(245, 241, 232, 0.7);
   font-size: 14px;
-  margin-bottom: 30px;
+  margin-bottom: 18px;
   line-height: 1.6;
 }
 
 .property-list {
   display: flex;
   flex-direction: column;
-  gap: 15px;
-  margin-bottom: 30px;
+  gap: 10px;
+  margin-bottom: 18px;
 }
 
 .map-property-card {
   background: rgba(245, 241, 232, 0.03);
   border-radius: var(--radius-medium);
-  padding: 20px;
+  padding: 13px 16px;
   border: 1px solid rgba(212, 175, 55, 0.1);
   cursor: pointer;
   transition: all var(--transition-fast) var(--transition-smooth);
@@ -2445,29 +2445,29 @@ textarea.booking-input {
 .map-property-card:hover,
 .map-property-card.active {
   background: rgba(245, 241, 232, 0.05);
-  border-color: rgba(212, 175, 55, 0.3);
+  border-color: rgba(212, 175, 55, 0.35);
   transform: translateX(5px);
 }
 
 .map-property-card h4 {
   font-family: var(--font-cinzel);
-  font-size: 18px;
+  font-size: 16px;
   color: var(--luxury-gold);
-  margin-bottom: 5px;
+  margin-bottom: 3px;
 }
 
 .property-location-map {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--luxury-ivory);
   opacity: 0.8;
-  margin-bottom: 5px;
+  margin-bottom: 4px;
 }
 
 .property-tag-map {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--luxury-gold);
   background: rgba(212, 175, 55, 0.1);
-  padding: 4px 10px;
+  padding: 3px 9px;
   border-radius: 12px;
   display: inline-block;
 }
@@ -2476,22 +2476,42 @@ textarea.booking-input {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 15px;
+  padding: 12px 14px;
   background: rgba(212, 175, 55, 0.05);
   border-radius: var(--radius-medium);
   border: 1px solid rgba(212, 175, 55, 0.1);
   color: rgba(245, 241, 232, 0.7);
-  font-size: 14px;
+  font-size: 13px;
   margin-top: auto;
 }
 
 .map-tip i {
   color: var(--luxury-gold);
-  font-size: 16px;
+  font-size: 15px;
+}
+
+.map-reset-btn {
+  margin-left: auto;
+  background: rgba(212, 175, 55, 0.14);
+  color: var(--luxury-gold);
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+  white-space: nowrap;
+}
+
+.map-reset-btn:hover {
+  background: var(--luxury-gold);
+  color: var(--luxury-black);
 }
 
 .map-display {
-  height: 500px;
+  height: 100%;
+  min-height: 560px;
   border-radius: var(--radius-large);
   overflow: hidden;
   box-shadow: var(--shadow-medium);
@@ -2502,6 +2522,58 @@ textarea.booking-input {
   width: 100%;
   height: 100%;
   border-radius: var(--radius-large);
+}
+
+.custom-popup .leaflet-popup-content-wrapper {
+  background: rgba(15, 17, 22, 0.96);
+  color: var(--luxury-ivory);
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  border-radius: 12px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+}
+
+.custom-popup .leaflet-popup-tip {
+  background: rgba(15, 17, 22, 0.96);
+  border: 1px solid rgba(212, 175, 55, 0.25);
+}
+
+.map-marker-popup h3 {
+  font-family: var(--font-cinzel);
+  font-size: 15px;
+  color: var(--luxury-gold);
+  margin: 0 0 6px;
+}
+
+.map-marker-popup p {
+  font-size: 12.5px;
+  color: rgba(245, 241, 232, 0.85);
+  margin: 0 0 10px;
+  line-height: 1.45;
+}
+
+.map-popup-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.map-marker-popup a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, var(--luxury-gold) 0%, var(--luxury-gold-light) 100%);
+  color: #0a0a0a;
+  text-decoration: none;
+}
+
+.map-marker-popup a.popup-map-link {
+  background: rgba(212, 175, 55, 0.14);
+  color: var(--luxury-gold);
+  border: 1px solid rgba(212, 175, 55, 0.3);
 }
 
 .footer {
@@ -2910,7 +2982,7 @@ textarea.booking-input {
     font-size: 14px;
   }
   
-  .map-container {
+  .map-section .map-container {
     grid-template-columns: 1fr;
     gap: 30px;
   }
@@ -3241,10 +3313,10 @@ textarea.booking-input {
     font-size: 24px;
   }
   
-  .map-container {
-    padding: 20px;
+  .map-section .map-container {
+    padding: 14px;
     grid-template-columns: 1fr;
-    gap: 25px;
+    gap: 20px;
   }
   
   .map-controls h3 {
@@ -3571,8 +3643,26 @@ select:focus-visible {
   min-height: 300px;
 }
 
-.map-display {
-  min-height: 300px;
+.map-pin-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #d4af37, #f4d03f);
+  color: #0a0a0a;
+  font-family: var(--font-cinzel);
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 3px 12px rgba(212, 175, 55, 0.7);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.map-pin-badge.active {
+  transform: scale(1.22);
+  box-shadow: 0 0 0 5px rgba(212, 175, 55, 0.35), 0 6px 16px rgba(0, 0, 0, 0.6);
 }
 
 @media (max-width: 992px) {

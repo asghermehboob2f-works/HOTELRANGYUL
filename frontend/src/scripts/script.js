@@ -603,140 +603,172 @@ function initStatsCounter() {
 
 function initLeafletMap() {
     const mapElement = document.getElementById('leaflet-map');
-    if (!mapElement) return;
+    if (!mapElement || mapElement._leaflet_id) return;
     
     const properties = [
         {
             id: 'hotel-rangyul',
+            num: 1,
             name: 'Hotel Rangyul',
-            lat: 34.5576,
-            lng: 76.1252,
-            description: 'Baroo, Kargil - Town Center Location',
-            icon: '🏨',
-            color: '#d4af37'
+            lat: 34.543849694979336,
+            lng: 76.14157919476445,
+            description: 'Baroo, Kargil — Flagship town hotel with mountain views',
+            mapsUrl: 'https://maps.app.goo.gl/FqzzGQ9WNFZTBAbDA'
         },
         {
             id: 'rangyul-resort',
+            num: 2,
             name: 'Rangyul Resort',
-            lat: 34.5100,
-            lng: 76.1350,
-            description: 'Khurba Thang, Kargil - Scenic Mountain Retreat',
-            icon: '🏔️',
-            color: '#d4af37'
+            lat: 34.53255446351925,
+            lng: 76.16883459375603,
+            description: 'Khurba Thang, Kargil — Scenic garden cottage retreat',
+            mapsUrl: 'https://maps.app.goo.gl/vS6czu7U5gUQuNMn9'
         },
         {
             id: 'galaxy-hotel',
+            num: 3,
             name: 'Galaxy Hotel',
-            lat: 34.5571,
-            lng: 76.1324,
-            description: 'Kargil Center - Premium Location',
-            icon: '⭐',
-            color: '#d4af37'
+            lat: 34.54163671874515,
+            lng: 76.13960730483689,
+            description: 'Main Market, Kargil Center — Convenient central stay',
+            mapsUrl: 'https://maps.app.goo.gl/KaemYjjRoR6yQkBu8'
+        },
+        {
+            id: 'sky-line-hotel-kargil',
+            num: 4,
+            name: 'Sky Line Hotel Kargil',
+            lat: 34.5510951919197,
+            lng: 76.15254567978495,
+            description: 'Near TV Station, Tumail Colony — Quiet town stay',
+            mapsUrl: 'https://maps.app.goo.gl/jNuRZu76TdcdD5ma7'
+        },
+        {
+            id: 'zara-guest-house',
+            num: 5,
+            name: 'Zara Guest House',
+            lat: 34.52498774821754,
+            lng: 76.13461193353072,
+            description: 'Titi Chumik / Khurba Thang — Family-run guest house',
+            mapsUrl: 'https://maps.app.goo.gl/tYctwTGkFFN2DmPH6'
         }
     ];
     
-    const map = L.map(mapElement).setView([34.5576, 76.1252], 12);
+    const map = L.map(mapElement, { scrollWheelZoom: false, zoomControl: false });
     
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-        maxZoom: 18,
+        maxZoom: 19
     }).addTo(map);
+    L.control.zoom({ position: 'topright' }).addTo(map);
     
     mapElement.style.background = 'var(--luxury-dark)';
     
     const markers = [];
+
+    function createPinIcon(num, isActive) {
+        return L.divIcon({
+            className: 'custom-marker',
+            html: `<div class="map-pin-badge${isActive ? ' active' : ''}">${num}</div>`,
+            iconSize: [28, 28],
+            iconAnchor: [14, 14],
+            popupAnchor: [0, -14]
+        });
+    }
+
+    function setActiveProperty(id) {
+        document.querySelectorAll('.map-property-card').forEach((c) => {
+            c.classList.toggle('active', c.getAttribute('data-location') === id);
+        });
+        markers.forEach((m) => {
+            m.marker.setIcon(createPinIcon(m.property.num, m.property.id === id));
+        });
+    }
     
-    const goldenIcon = L.divIcon({
-        className: 'custom-marker',
-        html: '<div style="background: #d4af37; width: 20px; height: 20px; border-radius: 50%; border: 3px solid white; box-shadow: 0 0 10px rgba(212, 175, 55, 0.8);"></div>',
-        iconSize: [26, 26],
-        iconAnchor: [13, 13]
-    });
-    
-    properties.forEach(property => {
-        const marker = L.marker([property.lat, property.lng], { 
-            icon: goldenIcon,
+    properties.forEach((property) => {
+        const cardEl = document.querySelector(`.map-property-card[data-location="${property.id}"]`);
+        const lat = cardEl ? parseFloat(cardEl.getAttribute('data-lat')) || property.lat : property.lat;
+        const lng = cardEl ? parseFloat(cardEl.getAttribute('data-lng')) || property.lng : property.lng;
+        property.lat = lat;
+        property.lng = lng;
+
+        const marker = L.marker([lat, lng], {
+            icon: createPinIcon(property.num, property.num === 1),
             title: property.name
         }).addTo(map);
         
         const popupContent = `
             <div class="map-marker-popup">
-                <h3>${property.icon} ${property.name}</h3>
+                <h3>${property.name}</h3>
                 <p>${property.description}</p>
-                <a href="${property.id}">
-                    View Details <i class="fas fa-arrow-right"></i>
-                </a>
+                <div class="map-popup-actions">
+                    <a href="${property.id}">View Details <i class="fas fa-arrow-right"></i></a>
+                    <a href="${property.mapsUrl}" target="_blank" rel="noopener" class="popup-map-link">Directions <i class="fas fa-external-link-alt"></i></a>
+                </div>
             </div>
         `;
         
         marker.bindPopup(popupContent, {
-            maxWidth: 250,
+            maxWidth: 270,
             className: 'custom-popup'
         });
-        
-        markers.push({
-            marker: marker,
-            property: property
+
+        marker.bindTooltip(property.name, {
+            direction: 'top',
+            offset: [0, -12]
         });
+        
+        markers.push({ marker, property });
         
         marker.on('click', function() {
-            const propertyCards = document.querySelectorAll('.map-property-card');
-            propertyCards.forEach(card => card.classList.remove('active'));
-            const targetCard = document.querySelector(`.map-property-card[data-location="${property.id}"]`);
-            if (targetCard) targetCard.classList.add('active');
+            setActiveProperty(property.id);
         });
     });
+
+    const allBounds = L.latLngBounds(properties.map((p) => [p.lat, p.lng]));
+    map.fitBounds(allBounds, { padding: [50, 50], maxZoom: 14 });
     
     const propertyCards = document.querySelectorAll('.map-property-card');
-    propertyCards.forEach(card => {
+    propertyCards.forEach((card) => {
         card.addEventListener('click', function() {
             const location = this.getAttribute('data-location');
             const lat = parseFloat(this.getAttribute('data-lat'));
             const lng = parseFloat(this.getAttribute('data-lng'));
             
-            propertyCards.forEach(c => c.classList.remove('active'));
-            this.classList.add('active');
-            
-            const markerData = markers.find(m => m.property.id === location);
+            setActiveProperty(location);
+            const markerData = markers.find((m) => m.property.id === location);
             if (markerData) {
-                map.setView([lat, lng], 14);
-                
+                const targetLat = Number.isNaN(lat) ? markerData.property.lat : lat;
+                const targetLng = Number.isNaN(lng) ? markerData.property.lng : lng;
+                map.flyTo([targetLat, targetLng], 16, { duration: 0.7 });
                 setTimeout(() => {
                     markerData.marker.openPopup();
-                }, 500);
+                }, 400);
             }
         });
     });
+
+    const resetBtn = document.getElementById('resetMapBoundsBtn');
+    if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+            map.closePopup();
+            map.fitBounds(allBounds, { padding: [50, 50], maxZoom: 14 });
+        });
+    }
     
-    const kargilArea = L.polygon([
-        [34.55, 76.12],
-        [34.56, 76.12],
-        [34.56, 76.13],
-        [34.55, 76.13]
-    ], {
-        color: '#d4af37',
-        fillColor: '#d4af37',
-        fillOpacity: 0.1,
-        weight: 1,
-        opacity: 0.3
-    }).addTo(map);
-    
-    L.control.zoom({
-        position: 'topright'
-    }).addTo(map);
-    
-    const customAttribution = L.control.attribution({prefix: false});
+    const customAttribution = L.control.attribution({ prefix: false });
     customAttribution.addAttribution('Rangyul Group of Hotels');
     customAttribution.addTo(map);
     
+    window.__homeLeafletMap = map;
+
     setTimeout(() => {
         map.invalidateSize();
-    }, 100);
+    }, 150);
     
     window.addEventListener('resize', function() {
         setTimeout(() => {
             map.invalidateSize();
-        }, 100);
+        }, 120);
     });
 }
 
@@ -776,13 +808,9 @@ window.addEventListener('load', function() {
     
     initStatsCounter();
     
-    if (typeof L !== 'undefined') {
+    if (typeof L !== 'undefined' && window.__homeLeafletMap) {
         setTimeout(() => {
-            const map = L && L.map && document.querySelector('.leaflet-container') ? 
-                L.map(document.querySelector('.leaflet-container')) : null;
-            if (map) {
-                map.invalidateSize();
-            }
+            window.__homeLeafletMap.invalidateSize();
         }, 300);
     }
 });
