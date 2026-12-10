@@ -653,9 +653,40 @@
         }
     }
 
+    function initHeroStatsCounter() {
+        const slug = getCurrentSlug();
+        if (['hotel-rangyul', 'rangyul-resort', 'galaxy-hotel'].includes(slug)) return;
+        const statNumbers = document.querySelectorAll('.hotel-hero-stats .stat-number[data-value]');
+        statNumbers.forEach((stat) => {
+            const targetValue = parseFloat(stat.getAttribute('data-value'));
+            if (Number.isNaN(targetValue)) return;
+            const isDecimal = targetValue % 1 !== 0;
+            const duration = 1500;
+            const stepTime = 40;
+            const steps = Math.max(1, Math.round(duration / stepTime));
+            const increment = targetValue / steps;
+            let currentValue = 0;
+            let stepCount = 0;
+
+            const timer = setInterval(() => {
+                stepCount += 1;
+                currentValue += increment;
+                if (stepCount >= steps) {
+                    currentValue = targetValue;
+                    clearInterval(timer);
+                }
+                stat.textContent = isDecimal ? currentValue.toFixed(1) : Math.floor(currentValue);
+            }, stepTime);
+        });
+    }
+
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', hydrate);
+        document.addEventListener('DOMContentLoaded', () => {
+            initHeroStatsCounter();
+            hydrate();
+        });
     } else {
+        initHeroStatsCounter();
         hydrate();
     }
 })();

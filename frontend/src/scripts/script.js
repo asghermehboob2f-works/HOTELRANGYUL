@@ -562,14 +562,18 @@ function initSocialIcons() {
 }
 
 function initStatsCounter() {
-    const statNumbers = document.querySelectorAll('.stat-number');
+    const statNumbers = document.querySelectorAll('.stat-number[data-count]');
     if (statNumbers.length === 0) return;
     
     const observer = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
             if (entry.isIntersecting) {
                 const statNumber = entry.target;
-                const target = parseInt(statNumber.getAttribute('data-count'));
+                const target = parseInt(statNumber.getAttribute('data-count'), 10);
+                if (Number.isNaN(target)) {
+                    observer.unobserve(statNumber);
+                    return;
+                }
                 const duration = 2000;
                 const increment = target / (duration / 16);
                 let current = 0;

@@ -24,7 +24,6 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700;800;900&family=Playfair+Display:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 
     <script type="application/ld+json">
     {
@@ -89,13 +88,26 @@
                 <div class="hero-divider"></div>
                 <p class="hotel-hero-subtitle">Near TV Station, Tumail Colony, Kargil, Ladakh 194103</p>
                 <div class="hotel-hero-stats">
-                    <div class="hotel-stat">
-                        <span class="stat-value">4.2/5</span>
-                        <span class="stat-label">Reported Rating</span>
+                    <div class="stat-item">
+                        <div class="stat-number-container">
+                            <span class="stat-number" data-value="4.2">4.2</span>
+                            <span class="stat-symbol">★</span>
+                        </div>
+                        <span class="stat-label">Rating</span>
                     </div>
-                    <div class="hotel-stat">
-                        <span class="stat-value">Tumail Colony</span>
-                        <span class="stat-label">Location</span>
+                    <div class="stat-item">
+                        <div class="stat-number-container">
+                            <span class="stat-number" data-value="100">100</span>
+                            <span class="stat-symbol">%</span>
+                        </div>
+                        <span class="stat-label">Newer Rooms</span>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number-container">
+                            <span class="stat-number" data-value="24">24</span>
+                            <span class="stat-symbol">/7</span>
+                        </div>
+                        <span class="stat-label">Support</span>
                     </div>
                 </div>
             </div>
@@ -244,7 +256,16 @@
                 </div>
                 <div class="location-map">
                     <div class="map-container">
-                        <div id="property-leaflet-map" style="height: 100%; width: 100%;"></div>
+                        <iframe
+                            src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d853.6150065569685!2d76.15186706961983!3d34.55110269831085!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x38e323e5bbb5e391%3A0xc3136c6721419b27!2sSky%20Line%20Hotel%20Kargil!5e1!3m2!1sen!2sin!4v1796927075924!5m2!1sen!2sin"
+                            width="100%"
+                            height="450"
+                            style="border:0;"
+                            allowfullscreen=""
+                            loading="lazy"
+                            referrerpolicy="strict-origin-when-cross-origin"
+                            title="Sky Line Hotel Kargil Location Map">
+                        </iframe>
                     </div>
                 </div>
             </div>
@@ -345,21 +366,12 @@
         <i class="fas fa-chevron-up"></i>
     </button>
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
     <script src="assets/js/script.js"></script>
     <script defer src="assets/js/cms-hydrator.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             var yr = document.getElementById('currentYear');
             if (yr) yr.textContent = new Date().getFullYear();
-            if (window.L && document.getElementById('property-leaflet-map')) {
-                var lat = 34.55109757473516;
-                var lng = 76.15253350108398;
-                var map = L.map('property-leaflet-map').setView([lat, lng], 15);
-                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(map);
-                L.marker([lat, lng]).addTo(map).bindPopup('<strong>Sky Line Hotel Kargil</strong><br>Near TV Station, Tumail Colony').openPopup();
-                window.__propertyLeafletMap = map;
-            }
         });
     </script>
 </body>
