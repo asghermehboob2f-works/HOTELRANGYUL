@@ -61,9 +61,11 @@ model ContentSection {
   id          String   @id @default(uuid())
   pageId      String   @map("page_id")
   sectionKey  String   @map("section_key")
+  sectionType String   @default("standard") @map("section_type")
   heading     String?
   subheading  String?
   body        String?
+  imageUrl    String?  @map("image_url")
   ctaLabel    String?  @map("cta_label")
   ctaUrl      String?  @map("cta_url")
   sortOrder   Int      @default(0) @map("sort_order")
@@ -79,31 +81,53 @@ model ContentSection {
 }
 
 model Hotel {
-  id             String          @id @default(uuid())
-  slug           String          @unique
-  name           String
-  tagline        String?
-  description    String
-  address        String
-  phone          String
-  email          String?
-  whatsapp       String?
-  latitude       Float?
-  longitude      Float?
-  totalRooms     Int             @default(0) @map("total_rooms")
-  isPublished    Boolean         @default(true) @map("is_published")
-  createdAt      DateTime        @default(now()) @map("created_at")
-  updatedAt      DateTime        @updatedAt @map("updated_at")
+  id                   String          @id @default(uuid())
+  slug                 String          @unique
+  name                 String
+  propertyType         String          @default("Hotel") @map("property_type")
+  groupAssociation     String?         @map("group_association")
+  categoryLabel        String?         @map("category_label")
+  locationLabel        String?         @map("location_label")
+  locationDescription  String?         @map("location_description")
+  tagline              String?
+  shortDescription     String?         @map("short_description")
+  description          String
+  importantInfo        String?         @map("important_info")
+  reportedRating       String?         @map("reported_rating")
+  guestFeedback        String?         @map("guest_feedback")
+  address              String
+  phone                String
+  secondaryPhone       String?         @map("secondary_phone")
+  internalContactsJson String          @default("[]") @map("internal_contacts_json")
+  email                String?
+  whatsapp             String?
+  websiteUrl       String?         @map("website_url")
+  instagramUrl     String?         @map("instagram_url")
+  facebookUrl      String?         @map("facebook_url")
+  mapsUrl          String?         @map("maps_url")
+  directionsUrl    String?         @map("directions_url")
+  latitude         Float?
+  longitude        Float?
+  mainImageUrl     String?         @map("main_image_url")
+  coverImageUrl    String?         @map("cover_image_url")
+  homepageImageUrl String?         @map("homepage_image_url")
+  totalRooms       Int             @default(0) @map("total_rooms")
+  isPublished      Boolean         @default(true) @map("is_published")
+  createdAt        DateTime        @default(now()) @map("created_at")
+  updatedAt        DateTime        @updatedAt @map("updated_at")
 
-  accommodations Accommodation[]
-  amenities      Amenity[]
-  galleryImages  GalleryImage[]
+  accommodations   Accommodation[]
+  amenities        Amenity[]
+  galleryImages    GalleryImage[]
+  mediaAssets      MediaAsset[]
 
   @@map("hotels")
 }
 
 model MediaAsset {
   id           String          @id @default(uuid())
+  hotelId      String?         @map("hotel_id")
+  role         String          @default("general") // hero | cover | homepage_card | room | gallery | general
   filename     String          @unique
   originalName String          @map("original_name")
   mimeType     String          @map("mime_type")
@@ -116,9 +140,11 @@ model MediaAsset {
   createdAt    DateTime        @default(now()) @map("created_at")
   updatedAt    DateTime        @updatedAt @map("updated_at")
 
+  hotel          Hotel?          @relation(fields: [hotelId], references: [id], onDelete: SetNull)
   accommodations Accommodation[]
   galleryImages  GalleryImage[]
 
+  @@index([hotelId, role])
   @@map("media_assets")
 }
 
@@ -246,4 +272,39 @@ model AuditLog {
   @@index([adminId, createdAt])
   @@index([resourceType, createdAt])
   @@map("audit_logs")
+}
+
+model ContactSubmission {
+  id           String   @id @default(uuid())
+  referenceId  String   @unique @map("reference_id")
+  name         String
+  email        String
+  phone        String?
+  guests       String?
+  subject      String
+  propertySlug String?  @map("property_slug")
+  message      String
+  status       String   @default("new") // new | read | contacted | resolved | archived
+  adminNotes   String?  @map("admin_notes")
+  ipAddress    String?  @map("ip_address")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@index([status, createdAt])
+  @@index([email])
+  @@map("contact_submissions")
+}
+
+model ContentRevision {
+  id           String   @id @default(uuid())
+  entityType   String   @map("entity_type") // hotel | content_section | page
+  entityId     String   @map("entity_id")
+  summary      String?
+  previousJson String   @map("previous_json")
+  newJson      String   @map("new_json")
+  adminId      String?  @map("admin_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([entityType, entityId, createdAt])
+  @@map("content_revisions")
 }

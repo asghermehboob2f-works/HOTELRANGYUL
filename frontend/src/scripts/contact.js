@@ -56,7 +56,7 @@ function initContactForm() {
     });
 }
 
-function sendFormToWhatsApp() {
+async function sendFormToWhatsApp() {
     const name = document.getElementById('name').value.trim();
     const email = document.getElementById('email').value.trim();
     const phone = document.getElementById('phone').value.trim();
@@ -69,16 +69,38 @@ function sendFormToWhatsApp() {
     
     const propertySelect = document.getElementById('property');
     const property = propertySelect.value ? propertySelect.options[propertySelect.selectedIndex].text : '';
+    const propertySlug = propertySelect.value || null;
     
     const message = document.getElementById('message').value.trim();
     
-    // Generate unique reference ID
-    const refId = `RHG-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
-    const refElement = document.getElementById('referenceId');
-    if (refElement) refElement.textContent = refId;
-    
     // Show loading state
     setLoadingState(true);
+
+    let refId = `RHG-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
+    try {
+        const apiRes = await fetch('/api/v1/contact', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                name,
+                email,
+                phone: phone || null,
+                guests: guests || null,
+                subject,
+                propertySlug,
+                message
+            })
+        });
+        const apiJson = await apiRes.json().catch(() => null);
+        if (apiRes.ok && apiJson?.success && apiJson.data?.referenceId) {
+            refId = apiJson.data.referenceId;
+        }
+    } catch {
+        // Fallback silently to WhatsApp if backend is temporarily unreachable
+    }
+
+    const refElement = document.getElementById('referenceId');
+    if (refElement) refElement.textContent = refId;
     
     // Build structured luxury WhatsApp message
     let waText = `*New Inquiry - Rangyul Group of Hotels*%0A`;

@@ -14,6 +14,21 @@ function getOptimizedDir() {
     return dir;
 }
 
+function getPropertiesStorageDir() {
+    const dir = path.join(env.STORAGE_ABS_ROOT, 'properties');
+    fs.mkdirSync(dir, { recursive: true });
+    return dir;
+}
+
+function isManagedStorageFile(filePath) {
+    if (!filePath) return false;
+    const resolved = path.resolve(filePath);
+    return (
+        resolved.startsWith(path.resolve(getOptimizedDir())) ||
+        resolved.startsWith(path.resolve(getPropertiesStorageDir()))
+    );
+}
+
 function getTemporaryDir() {
     const dir = path.join(env.STORAGE_ABS_ROOT, 'temporary');
     fs.mkdirSync(dir, { recursive: true });
@@ -33,43 +48,83 @@ function safeResolveStorageFile(filename) {
     return full;
 }
 
-async function processAndSaveImage({ buffer, originalName, altText = '', adminId, ipAddress }) {
-    const sig = detectImageSignature(buffer);
-    if (!sig) {
-        throw new AppError(400, 'INVALID_IMAGE_SIGNATURE', 'File content does not match an allowed image format (JPEG, PNG, WebP)');
-    }
+const ALLOWED_ROLES = new Set(['hero', 'cover', 'homepage_card', 'room', 'gallery', 'general']);
 
-    const id = crypto.randomUUID();
-    const outExt = sig.ext === 'png' ? 'png' : 'webp';
-    const filename = `${id}.${outExt}`;
-    const destPath = safeResolveStorageFile(filename);
-
-    let pipeline = sharp(buffer, { failOn: 'error' }).rotate();
+async function encodeAndWriteImage({ buffer, isWebp, outExt, destPath }) {
+    let pipeline = sharp(buffer, { failOn: 'none', animated: isWebp }).rotate();
     const meta = await pipeline.metadata();
 
     if (meta.width && meta.width > 2400) {
         pipeline = pipeline.resize({ width: 2400, withoutEnlargement: true });
     }
 
-    if (outExt === 'png') {
-        await pipeline.png({ compressionLevel: 8 }).toFile(destPath);
-    } else {
-        await pipeline.webp({ quality: 84 }).toFile(destPath);
+    const encoded = outExt === 'png'
+        ? await pipeline.png({ compressionLevel: 8 }).toBuffer({ resolveWithObject: true })
+        : await pipeline.webp({ quality: 84 }).toBuffer({ resolveWithObject: true });
+
+    fs.writeFileSync(destPath, encoded.data);
+
+    return {
+        sizeBytes: encoded.info.size || encoded.data.length,
+        width: encoded.info.width || null,
+        height: encoded.info.height || null
+    };
+}
+
+function safeUnlinkManagedFile(filePath) {
+    if (!isManagedStorageFile(filePath) || !fs.existsSync(filePath)) return;
+    fs.rmSync(filePath, { force: true, maxRetries: 5, retryDelay: 50 });
+}
+
+async function processAndSaveImage({ buffer, originalName, altText = '', hotelId = null, role = 'general', adminId, ipAddress }) {
+    const sig = detectImageSignature(buffer);
+    if (!sig) {
+        throw new AppError(400, 'INVALID_IMAGE_SIGNATURE', 'File content does not match an allowed image format (JPEG, PNG, WebP)');
     }
 
-    const outStats = fs.statSync(destPath);
-    const outMeta = await sharp(destPath).metadata();
+    const safeRole = ALLOWED_ROLES.has(role) ? role : 'general';
+    let verifiedHotel = null;
+    if (hotelId) {
+        const hotel = await prisma.hotel.findUnique({ where: { id: String(hotelId) }, select: { id: true, slug: true } });
+        if (!hotel) throw new AppError(400, 'INVALID_HOTEL', 'Associated property not found');
+        verifiedHotel = hotel;
+    }
+
+    const id = crypto.randomUUID();
+    const outExt = sig.ext === 'png' ? 'png' : 'webp';
+    const filename = `${id}.${outExt}`;
+
+    let destPath;
+    let publicUrl;
+    if (verifiedHotel) {
+        const roleDir = path.join(getPropertiesStorageDir(), verifiedHotel.slug, safeRole);
+        fs.mkdirSync(roleDir, { recursive: true });
+        destPath = path.resolve(roleDir, filename);
+        publicUrl = `/uploads/properties/${verifiedHotel.slug}/${safeRole}/${filename}`;
+    } else {
+        destPath = safeResolveStorageFile(filename);
+        publicUrl = `/uploads/${filename}`;
+    }
+
+    const outInfo = await encodeAndWriteImage({
+        buffer,
+        isWebp: sig.ext === 'webp',
+        outExt,
+        destPath
+    });
 
     const asset = await prisma.mediaAsset.create({
         data: {
+            hotelId: verifiedHotel ? verifiedHotel.id : null,
+            role: safeRole,
             filename,
             originalName: path.basename(originalName || filename).slice(0, 200),
             mimeType: outExt === 'png' ? 'image/png' : 'image/webp',
-            sizeBytes: outStats.size,
-            width: outMeta.width || null,
-            height: outMeta.height || null,
+            sizeBytes: outInfo.sizeBytes,
+            width: outInfo.width,
+            height: outInfo.height,
             storagePath: destPath,
-            publicUrl: `/uploads/${filename}`,
+            publicUrl,
             altText: altText ? altText.slice(0, 300) : null
         }
     });
@@ -79,7 +134,7 @@ async function processAndSaveImage({ buffer, originalName, altText = '', adminId
         action: 'MEDIA_UPLOADED',
         resourceType: 'media_asset',
         resourceId: asset.id,
-        changes: { filename, originalName: asset.originalName, sizeBytes: asset.sizeBytes },
+        changes: { filename, originalName: asset.originalName, sizeBytes: asset.sizeBytes, hotelId: verifiedHotel?.id || null, role: safeRole },
         ipAddress
     });
 
@@ -100,19 +155,12 @@ async function replaceImage({ assetId, buffer, originalName, altText, adminId, i
     const newFilename = `${id}.${outExt}`;
     const newDestPath = safeResolveStorageFile(newFilename);
 
-    let pipeline = sharp(buffer, { failOn: 'error' }).rotate();
-    const meta = await pipeline.metadata();
-    if (meta.width && meta.width > 2400) {
-        pipeline = pipeline.resize({ width: 2400, withoutEnlargement: true });
-    }
-    if (outExt === 'png') {
-        await pipeline.png({ compressionLevel: 8 }).toFile(newDestPath);
-    } else {
-        await pipeline.webp({ quality: 84 }).toFile(newDestPath);
-    }
-
-    const outStats = fs.statSync(newDestPath);
-    const outMeta = await sharp(newDestPath).metadata();
+    const outInfo = await encodeAndWriteImage({
+        buffer,
+        isWebp: sig.ext === 'webp',
+        outExt,
+        destPath: newDestPath
+    });
 
     const updated = await prisma.mediaAsset.update({
         where: { id: assetId },
@@ -120,19 +168,17 @@ async function replaceImage({ assetId, buffer, originalName, altText, adminId, i
             filename: newFilename,
             originalName: path.basename(originalName || newFilename).slice(0, 200),
             mimeType: outExt === 'png' ? 'image/png' : 'image/webp',
-            sizeBytes: outStats.size,
-            width: outMeta.width || null,
-            height: outMeta.height || null,
+            sizeBytes: outInfo.sizeBytes,
+            width: outInfo.width,
+            height: outInfo.height,
             storagePath: newDestPath,
             publicUrl: `/uploads/${newFilename}`,
             ...(altText !== undefined ? { altText: altText ? altText.slice(0, 300) : null } : {})
         }
     });
 
-    // Clean up old file if it was in storage/optimized
-    if (existing.storagePath && existing.storagePath.startsWith(getOptimizedDir()) && fs.existsSync(existing.storagePath)) {
-        fs.unlinkSync(existing.storagePath);
-    }
+    // Clean up old file if it was in managed storage
+    safeUnlinkManagedFile(existing.storagePath);
 
     await recordAuditLog({
         adminId,
@@ -152,9 +198,7 @@ async function deleteImage({ assetId, adminId, ipAddress }) {
 
     await prisma.mediaAsset.delete({ where: { id: assetId } });
 
-    if (existing.storagePath && existing.storagePath.startsWith(getOptimizedDir()) && fs.existsSync(existing.storagePath)) {
-        fs.unlinkSync(existing.storagePath);
-    }
+    safeUnlinkManagedFile(existing.storagePath);
 
     await recordAuditLog({
         adminId,
@@ -227,7 +271,7 @@ async function cleanupUnusedAndOrphanedMedia({ adminId = null, ipAddress = null 
     for (const asset of unusedAssets) {
         await prisma.mediaAsset.delete({ where: { id: asset.id } });
         deletedAssetsCount += 1;
-        if (asset.storagePath && path.resolve(asset.storagePath).startsWith(path.resolve(optimizedDir)) && fs.existsSync(asset.storagePath)) {
+        if (isManagedStorageFile(asset.storagePath) && fs.existsSync(asset.storagePath)) {
             fs.unlinkSync(asset.storagePath);
         }
     }
@@ -260,6 +304,7 @@ async function cleanupUnusedAndOrphanedMedia({ adminId = null, ipAddress = null 
 
 module.exports = {
     getOptimizedDir,
+    getPropertiesStorageDir,
     getTemporaryDir,
     safeResolveStorageFile,
     processAndSaveImage,

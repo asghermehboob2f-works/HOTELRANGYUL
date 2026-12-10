@@ -16,11 +16,13 @@ router.get('/dashboard', adminController.getDashboardStats);
 router.get('/pages', adminController.listPages);
 router.patch('/pages/:id', validate(schemas.uuidParamSchema, 'params'), validate(schemas.pageUpdateSchema), adminController.updatePage);
 router.post('/content', validate(schemas.contentSectionUpsertSchema), adminController.upsertContentSection);
+router.patch('/content/reorder', validate(schemas.contentSectionReorderSchema), adminController.reorderContentSections);
 router.patch('/content/:id', validate(schemas.uuidParamSchema, 'params'), validate(schemas.contentSectionUpdateSchema), adminController.updateContentSection);
 router.delete('/content/:id', validate(schemas.uuidParamSchema, 'params'), adminController.deleteContentSection);
 
 // Hotels
 router.get('/hotels', adminController.listHotels);
+router.get('/hotels/:id', validate(schemas.uuidParamSchema, 'params'), adminController.getHotelDetail);
 router.patch('/hotels/:id', validate(schemas.uuidParamSchema, 'params'), validate(schemas.hotelUpdateSchema), adminController.updateHotel);
 
 // Accommodations
@@ -65,6 +67,16 @@ router.delete('/announcements/:id', validate(schemas.uuidParamSchema, 'params'),
 // Settings
 router.get('/settings', adminController.listSettings);
 router.put('/settings', validate(schemas.settingsBulkUpdateSchema), adminController.bulkUpdateSettings);
+
+// Contact Submissions
+router.get('/contacts', adminController.listContacts);
+router.get('/contacts/:id', validate(schemas.uuidParamSchema, 'params'), adminController.getContact);
+router.patch('/contacts/:id', validate(schemas.uuidParamSchema, 'params'), validate(schemas.contactSubmissionUpdateSchema), adminController.updateContact);
+router.delete('/contacts/:id', validate(schemas.uuidParamSchema, 'params'), adminController.deleteContact);
+
+// Content Revisions
+router.get('/revisions', adminController.listRevisions);
+router.post('/revisions/:id/restore', validate(schemas.uuidParamSchema, 'params'), adminController.restoreRevision);
 
 // Audit Logs (Read-only)
 router.get('/audit-logs', adminController.listAuditLogs);

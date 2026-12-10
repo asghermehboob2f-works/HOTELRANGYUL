@@ -1,8 +1,18 @@
+const path = require('path');
 const multer = require('multer');
 const env = require('../config/env');
 const { AppError } = require('../utils/response');
 
-const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/pjpeg', 'image/png', 'image/webp']);
+const ALLOWED_MIME_TYPES = new Set([
+    'image/jpeg',
+    'image/jpg',
+    'image/pjpeg',
+    'image/png',
+    'image/webp',
+    'image/x-webp'
+]);
+
+const ALLOWED_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp']);
 
 const upload = multer({
     storage: multer.memoryStorage(),
@@ -11,7 +21,11 @@ const upload = multer({
         files: 1
     },
     fileFilter: (_req, file, cb) => {
-        if (!ALLOWED_MIME_TYPES.has(file.mimetype)) {
+        const mime = String(file.mimetype || '').toLowerCase().split(';')[0].trim();
+        const ext = path.extname(file.originalname || '').toLowerCase();
+        const isGenericMime = !mime || mime === 'application/octet-stream';
+
+        if (!ALLOWED_MIME_TYPES.has(mime) && !(isGenericMime && ALLOWED_EXTENSIONS.has(ext))) {
             return cb(new AppError(400, 'INVALID_FILE_TYPE', 'Only JPEG, PNG, and WebP images are allowed'));
         }
         return cb(null, true);

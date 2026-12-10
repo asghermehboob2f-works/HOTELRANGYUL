@@ -147,10 +147,17 @@ ul, ol {
   box-shadow: var(--shadow-medium);
 }
 
+/* Wide balanced desktop layout for sections below the protected hero */
+.section:not(.hero):not(.hotel-hero) .container,
+.footer .container {
+  max-width: 1420px;
+  padding: 0 40px;
+}
+
 .nav-container {
-  max-width: var(--container-max);
+  max-width: 1420px;
   margin: 0 auto;
-  padding: 0 32px;
+  padding: 0 40px;
   height: 100%;
   display: flex;
   align-items: center;
@@ -193,18 +200,20 @@ ul, ol {
 
 .nav-menu {
   display: flex;
-  gap: 32px;
+  gap: 20px;
   align-items: center;
 }
 
 .nav-link {
   color: var(--luxury-ivory);
-  font-size: 15px;
+  font-size: 13.5px;
   font-weight: 500;
+  white-space: nowrap;
   position: relative;
   padding: 8px 0;
   letter-spacing: 0.5px;
   text-transform: uppercase;
+  text-decoration: none;
   font-family: var(--font-inter);
 }
 
@@ -857,20 +866,17 @@ textarea.booking-input {
 }
 
 .properties-grid {
-  display: flex;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 28px;
   align-items: stretch;
-  gap: 40px;
-  flex-wrap: wrap;
   position: relative;
   z-index: 2;
 }
 
 .property-card {
-  flex: 1;
-  min-width: 320px;
-  max-width: 350px;
-  background: rgba(26, 26, 26, 0.8);
+  width: 100%;
+  background: rgba(26, 26, 26, 0.85);
   border-radius: var(--radius-xl);
   overflow: hidden;
   box-shadow: 
@@ -878,8 +884,9 @@ textarea.booking-input {
     inset 0 0 0 1px rgba(212, 175, 55, 0.1);
   transition: all 0.5s var(--transition-smooth);
   position: relative;
-  display: block;
-  border: 1px solid rgba(212, 175, 55, 0.05);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(212, 175, 55, 0.08);
   backdrop-filter: blur(10px);
 }
 

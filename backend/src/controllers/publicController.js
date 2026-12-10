@@ -1,12 +1,18 @@
 const prisma = require('../config/prisma');
 const { AppError, sendSuccess } = require('../utils/response');
 
+function sanitizePublicHotel(hotel) {
+    if (!hotel) return hotel;
+    const { internalContactsJson: _ic, importantInfo: _ii, secondaryPhone: _sp, ...safe } = hotel;
+    return safe;
+}
+
 async function getBootstrapBySlug(req, res, next) {
     try {
         const { slug } = req.params;
         const now = new Date();
 
-        const [page, hotels, navigation, announcements, settings] = await Promise.all([
+        const [page, hotels, navigation, announcements, settings, heroSlides] = await Promise.all([
             prisma.page.findFirst({
                 where: { slug, isPublished: true },
                 include: {
@@ -49,7 +55,12 @@ async function getBootstrapBySlug(req, res, next) {
                 },
                 orderBy: { createdAt: 'desc' }
             }),
-            prisma.siteSetting.findMany()
+            prisma.siteSetting.findMany(),
+            prisma.galleryImage.findMany({
+                where: { category: 'homepage_hero', isPublished: true },
+                include: { mediaAsset: { select: { publicUrl: true, altText: true } } },
+                orderBy: { sortOrder: 'asc' }
+            })
         ]);
 
         if (!page) {
@@ -62,13 +73,16 @@ async function getBootstrapBySlug(req, res, next) {
             settingsMap[s.key] = s.value;
         }
 
-        res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
+        res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+        res.setHeader('Pragma', 'no-cache');
+        res.setHeader('Expires', '0');
         return sendSuccess(res, {
             page,
-            hotels,
+            hotels: hotels.map(sanitizePublicHotel),
             navigation,
             announcements,
-            settings: settingsMap
+            settings: settingsMap,
+            heroSlides
         });
     } catch (err) {
         return next(err);
@@ -178,8 +192,50 @@ async function getPublicSettings(_req, res, next) {
     }
 }
 
+async function listPublishedProperties(_req, res, next) {
+    try {
+        const hotels = await prisma.hotel.findMany({
+            where: { isPublished: true },
+            orderBy: { createdAt: 'asc' }
+        });
+        return sendSuccess(res, hotels.map(sanitizePublicHotel));
+    } catch (err) {
+        return next(err);
+    }
+}
+
+async function getPublishedPropertyBySlug(req, res, next) {
+    try {
+        const hotel = await prisma.hotel.findFirst({
+            where: { slug: req.params.slug, isPublished: true },
+            include: {
+                accommodations: {
+                    where: { isPublished: true },
+                    orderBy: { sortOrder: 'asc' },
+                    include: { imageAsset: { select: { publicUrl: true, altText: true } } }
+                },
+                amenities: {
+                    where: { isPublished: true },
+                    orderBy: { sortOrder: 'asc' }
+                },
+                galleryImages: {
+                    where: { isPublished: true },
+                    orderBy: { sortOrder: 'asc' },
+                    include: { mediaAsset: { select: { publicUrl: true, altText: true, width: true, height: true } } }
+                }
+            }
+        });
+        if (!hotel) return next(new AppError(404, 'PROPERTY_NOT_FOUND', 'Property not found'));
+        return sendSuccess(res, sanitizePublicHotel(hotel));
+    } catch (err) {
+        return next(err);
+    }
+}
+
 module.exports = {
     getBootstrapBySlug,
+    listPublishedProperties,
+    getPublishedPropertyBySlug,
     listPublishedPages,
     listPublishedAccommodations,
     listPublishedGallery,

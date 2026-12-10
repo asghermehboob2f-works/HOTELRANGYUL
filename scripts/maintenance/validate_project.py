@@ -54,7 +54,7 @@ for p in required_paths:
 
 print("\n=== 2. AUDITING HTML PAGES, CLEAN URLS & ASSET INTEGRITY ===")
 html_files = sorted(glob.glob(os.path.join(FRONTEND_PAGES, '*.html')))
-expected_files = 15
+expected_files = 17
 if len(html_files) != expected_files:
     errors.append(f"Expected {expected_files} HTML files in {FRONTEND_PAGES}, found {len(html_files)}")
 else:
@@ -113,10 +113,10 @@ for hf_path in html_files:
                 errors.append(f"{hf}: Missing JS file on disk: {disk_path}")
 
     # Verify image links exist in frontend/public
-    img_links = re.findall(r'<img[^>]+src=["\']([^"\']+)["\']', content, re.IGNORECASE)
+    img_links = re.findall(r'<img[^>]+src=["\']([^"\']*)["\']', content, re.IGNORECASE)
     for il in img_links:
         clean_il = il.split('?')[0].split('#')[0]
-        if clean_il.startswith(('http', '//', 'data:')):
+        if not clean_il or clean_il.startswith(('http', '//', 'data:')):
             continue
         disk_path = os.path.join(FRONTEND_PUBLIC, clean_il)
         if not os.path.exists(disk_path):

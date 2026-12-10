@@ -4,7 +4,7 @@ const cors = require('cors');
 const cookieParser = require('cookie-parser');
 const rateLimit = require('express-rate-limit');
 const env = require('./config/env');
-const { getOptimizedDir } = require('./services/mediaService');
+const { getOptimizedDir, getPropertiesStorageDir } = require('./services/mediaService');
 const authRoutes = require('./routes/authRoutes');
 const publicRoutes = require('./routes/publicRoutes');
 const adminRoutes = require('./routes/adminRoutes');
@@ -52,7 +52,15 @@ function createApp() {
         res.json({ success: true, data: { status: 'ok', service: 'rangyul-hotels-api' } });
     });
 
-    // Serve optimized uploaded media safely
+    // Serve property-scoped and general optimized uploaded media safely
+    app.use('/uploads/properties', express.static(getPropertiesStorageDir(), {
+        fallthrough: false,
+        maxAge: '30d',
+        setHeaders: (res) => {
+            res.setHeader('X-Content-Type-Options', 'nosniff');
+        }
+    }));
+
     app.use('/uploads', express.static(getOptimizedDir(), {
         fallthrough: false,
         maxAge: '30d',

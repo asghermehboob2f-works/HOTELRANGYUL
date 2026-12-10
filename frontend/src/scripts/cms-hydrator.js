@@ -1,7 +1,7 @@
 // ==============================================================================
 // Rangyul Group of Hotels — Graceful Public CMS Hydrator
 // Preserves 100% of original DOM & visual layout with zero layout shift.
-// Falls back silently to static HTML if backend API is unavailable.
+// Always fetches fresh DB state (cache: 'no-store') and updates exact DOM nodes.
 // ==============================================================================
 
 (function () {
@@ -28,72 +28,578 @@
         }
     }
 
-    function applyContentSections(sections) {
-        if (!Array.isArray(sections) || !sections.length) return;
-        for (const sec of sections) {
-            if (!sec.isPublished) continue;
-            if (sec.sectionKey === 'hero') {
-                const h1 = document.querySelector('.hero h1, .hotel-hero h1');
-                const sub = document.querySelector('.hero p, .hotel-hero .hero-subtitle');
-                if (h1 && sec.heading) h1.textContent = sec.heading;
-                if (sub && sec.subheading) sub.textContent = sec.subheading;
-            }
-            const target = document.querySelector(`[data-cms-section="${sec.sectionKey}"]`);
-            if (target) {
-                const headingEl = target.querySelector('[data-cms-field="heading"]');
-                const bodyEl = target.querySelector('[data-cms-field="body"]');
-                if (headingEl && sec.heading) headingEl.textContent = sec.heading;
-                if (bodyEl && sec.body) bodyEl.textContent = sec.body;
-            }
-        }
-    }
-
-    function applyAccommodations(slug, hotels) {
-        if (!Array.isArray(hotels)) return;
-        const hotel = hotels.find((h) => h.slug === slug);
-        if (!hotel || !Array.isArray(hotel.accommodations)) return;
-
-        const roomCards = document.querySelectorAll('.rooms-grid .room-card');
-        if (!roomCards.length) return;
-
-        hotel.accommodations.forEach((acc, idx) => {
-            const card = roomCards[idx];
-            if (!card || !acc.isPublished) return;
-
-            const tagEl = card.querySelector('.room-tag');
-            const nameEl = card.querySelector('.room-name');
-            const descEl = card.querySelector('.room-description');
-            const priceEl = card.querySelector('.price-amount');
-            const imgEl = card.querySelector('.room-image-container img');
-
-            if (tagEl && acc.categoryTag) tagEl.textContent = acc.categoryTag;
-            if (nameEl && acc.name) nameEl.textContent = acc.name;
-            if (descEl && acc.description) descEl.textContent = acc.description;
-            if (priceEl && acc.pricePerNight) priceEl.textContent = acc.pricePerNight;
-            if (imgEl && acc.imageAsset && acc.imageAsset.publicUrl) {
-                const currentSrc = imgEl.getAttribute('src') || '';
-                if (!currentSrc.endsWith(acc.imageAsset.publicUrl)) {
-                    imgEl.setAttribute('src', acc.imageAsset.publicUrl);
-                }
-                if (acc.imageAsset.altText) {
-                    imgEl.setAttribute('alt', acc.imageAsset.altText);
-                }
+    function applyHeroSlides(heroSlides) {
+        if (!Array.isArray(heroSlides) || !heroSlides.length) return;
+        const slideEls = document.querySelectorAll('.hero-slider .hero-slide');
+        heroSlides.forEach((slide, idx) => {
+            if (slideEls[idx] && slide.mediaAsset?.publicUrl) {
+                slideEls[idx].style.backgroundImage = `url('${slide.mediaAsset.publicUrl}')`;
             }
         });
     }
 
-    function applyGlobalSettings(settings) {
+    function applyContentSections(slug, sections) {
+        if (!Array.isArray(sections) || !sections.length) return;
+        const hero = sections.find((s) => s.sectionKey === 'hero' && s.isPublished);
+        if (hero && slug === 'index') {
+            const brandPart = document.querySelector('.hero-brand-part');
+            const brandSub = document.querySelector('.hero-brand-sub');
+            const pretext = document.querySelector('.hero-pretext');
+            const ctaBtn = document.querySelector('.hero-quick-book-btn');
+
+            if (hero.heading && brandPart && brandSub) {
+                const words = hero.heading.trim().split(/\s+/);
+                brandPart.textContent = words[0] || hero.heading;
+                brandSub.textContent = words.slice(1).join(' ');
+            }
+            if (hero.subheading && pretext) {
+                pretext.textContent = hero.subheading;
+            }
+            if (hero.ctaLabel && ctaBtn) {
+                const icon = ctaBtn.querySelector('i');
+                ctaBtn.textContent = '';
+                if (icon) {
+                    ctaBtn.appendChild(icon);
+                    ctaBtn.appendChild(document.createTextNode(' ' + hero.ctaLabel));
+                } else {
+                    ctaBtn.textContent = hero.ctaLabel;
+                }
+            }
+        }
+
+        if (slug === 'index') {
+            const customSections = sections.filter((s) => s.sectionKey !== 'hero' && s.isPublished);
+            const anchor = document.querySelector('.properties-section');
+            document.querySelectorAll('[data-cms-dynamic="true"]').forEach((el) => el.remove());
+
+            if (anchor && customSections.length) {
+                customSections.forEach((sec) => {
+                    const wrapper = document.createElement('section');
+                    wrapper.className = 'section';
+                    wrapper.setAttribute('data-cms-dynamic', 'true');
+                    wrapper.setAttribute('data-cms-section', sec.sectionKey);
+                    wrapper.style.padding = '56px 20px';
+                    wrapper.style.background = sec.sectionType === 'text_banner' ? 'rgba(212, 175, 55, 0.05)' : 'transparent';
+
+                    const container = document.createElement('div');
+                    container.className = 'container';
+                    container.style.maxWidth = '1100px';
+                    container.style.margin = '0 auto';
+                    container.style.textAlign = 'center';
+
+                    if (sec.heading) {
+                        const h2 = document.createElement('h2');
+                        h2.className = 'section-title';
+                        h2.textContent = sec.heading;
+                        container.appendChild(h2);
+                    }
+                    if (sec.subheading) {
+                        const sub = document.createElement('p');
+                        sub.className = 'section-subtitle';
+                        sub.style.marginBottom = '16px';
+                        sub.textContent = sec.subheading;
+                        container.appendChild(sub);
+                    }
+                    if (sec.body) {
+                        const p = document.createElement('p');
+                        p.style.maxWidth = '820px';
+                        p.style.margin = '0 auto 20px';
+                        p.style.lineHeight = '1.7';
+                        p.textContent = sec.body;
+                        container.appendChild(p);
+                    }
+                    if (sec.ctaLabel && sec.ctaUrl) {
+                        const a = document.createElement('a');
+                        a.href = sec.ctaUrl;
+                        a.className = 'nav-cta';
+                        a.style.display = 'inline-block';
+                        a.style.padding = '12px 26px';
+                        a.style.borderRadius = '6px';
+                        a.style.fontWeight = '700';
+                        a.textContent = sec.ctaLabel;
+                        container.appendChild(a);
+                    }
+
+                    wrapper.appendChild(container);
+                    anchor.parentNode.insertBefore(wrapper, anchor);
+                });
+            }
+        }
+    }
+
+    function applyHomepageProperties(hotels) {
+        if (!Array.isArray(hotels)) return;
+        const cards = document.querySelectorAll('.properties-grid .property-card');
+        if (!cards.length) return;
+
+        cards.forEach((card) => {
+            const href = (card.getAttribute('href') || '').replace(/^\//, '').replace(/\.html$/, '');
+            const hotel = hotels.find((h) => h.slug === href);
+            if (!hotel) return;
+
+            card.style.display = hotel.isPublished ? '' : 'none';
+            if (!hotel.isPublished) return;
+
+            const nameEl = card.querySelector('.property-name');
+            const locEl = card.querySelector('.property-location');
+            const tagEl = card.querySelector('.property-tag');
+            const descEl = card.querySelector('.property-description p');
+            const firstSlide = card.querySelector('.property-slide.active') || card.querySelector('.property-slide');
+
+            if (nameEl && hotel.name) nameEl.textContent = hotel.name.toUpperCase();
+            if (locEl && hotel.locationLabel) locEl.textContent = hotel.locationLabel;
+            if (tagEl && hotel.categoryLabel) tagEl.textContent = hotel.categoryLabel;
+            if (descEl && hotel.shortDescription) descEl.textContent = hotel.shortDescription;
+            if (firstSlide && hotel.homepageImageUrl) {
+                firstSlide.style.backgroundImage = `url('${hotel.homepageImageUrl}')`;
+                const emptyNotice = card.querySelector('.property-empty-photo');
+                if (emptyNotice) emptyNotice.style.display = 'none';
+            }
+        });
+
+        document.querySelectorAll('.map-property-card[data-location]').forEach((mc) => {
+            const hotel = hotels.find((h) => h.slug === mc.dataset.location);
+            if (!hotel) return;
+            if (hotel.latitude != null) mc.setAttribute('data-lat', String(hotel.latitude));
+            if (hotel.longitude != null) mc.setAttribute('data-lng', String(hotel.longitude));
+        });
+    }
+
+    function applyPropertyPage(slug, hotels) {
+        if (!Array.isArray(hotels)) return;
+        const hotel = hotels.find((h) => h.slug === slug);
+        if (!hotel) return;
+
+        // Property hero title, subtitle & photo
+        const heroTitle = document.querySelector('.hotel-hero .hotel-hero-title');
+        const heroSub = document.querySelector('.hotel-hero .hotel-hero-subtitle');
+        if (heroTitle && hotel.name) heroTitle.textContent = hotel.name.toUpperCase();
+        if (heroSub && hotel.tagline) heroSub.textContent = hotel.tagline;
+
+        const heroEl = document.querySelector('.hotel-hero');
+        if (heroEl) {
+            const heroImg = heroEl.querySelector('img.hotel-hero-image, .hotel-hero-bg img');
+            if (heroImg) {
+                if (hotel.mainImageUrl) {
+                    heroImg.setAttribute('src', hotel.mainImageUrl);
+                    heroImg.style.display = '';
+                } else if (!heroImg.getAttribute('src')) {
+                    heroImg.style.display = 'none';
+                }
+            } else if (hotel.mainImageUrl) {
+                const heroBg = heroEl.querySelector('.hero-bg, .hotel-hero-bg');
+                if (heroBg) heroBg.style.backgroundImage = `url('${hotel.mainImageUrl}')`;
+            }
+        }
+
+        // Property cover photograph (.about-hotel-section .about-image img)
+        const aboutGrid = document.querySelector('.about-hotel-section .about-grid');
+        const aboutImgWrap = document.querySelector('.about-hotel-section .about-image');
+        const coverImg = document.querySelector('.about-hotel-section img');
+        if (coverImg) {
+            if (hotel.coverImageUrl) {
+                coverImg.setAttribute('src', hotel.coverImageUrl);
+                if (aboutImgWrap) aboutImgWrap.style.display = '';
+                if (aboutGrid) aboutGrid.classList.remove('single-col');
+            } else if (!coverImg.getAttribute('src')) {
+                if (aboutImgWrap) aboutImgWrap.style.display = 'none';
+                if (aboutGrid) aboutGrid.classList.add('single-col');
+            }
+        }
+
+        // Property description, feedback & location description
+        if (hotel.description) {
+            const aboutDesc = document.querySelector('.about-hotel-section [data-cms-prop="description"], .about-hotel-section .about-description, .about-hotel-section .about-text .about-lead');
+            if (aboutDesc) aboutDesc.textContent = hotel.description;
+        }
+        const fbEl = document.querySelector('[data-cms-prop="guestFeedback"]');
+        if (fbEl && hotel.guestFeedback) fbEl.textContent = hotel.guestFeedback;
+        const locDescEl = document.querySelector('[data-cms-prop="locationDescription"]');
+        if (locDescEl && hotel.locationDescription) locDescEl.textContent = hotel.locationDescription;
+
+        // Property contact details (Address, Phone, Email)
+        const contactDetails = document.querySelectorAll('.contact-details-grid .contact-detail');
+        if (contactDetails.length) {
+            if (hotel.address && contactDetails[0]) {
+                const addrP = contactDetails[0].querySelector('.contact-text p');
+                if (addrP) addrP.textContent = hotel.address;
+            }
+            if (hotel.phone && contactDetails[1]) {
+                const telA = contactDetails[1].querySelector('a[href^="tel:"]');
+                if (telA) {
+                    telA.setAttribute('href', `tel:${hotel.phone.replace(/\s+/g, '')}`);
+                    telA.textContent = hotel.phone;
+                }
+            }
+            if (hotel.email && contactDetails[2]) {
+                const mailA = contactDetails[2].querySelector('a[href^="mailto:"]');
+                if (mailA) {
+                    mailA.setAttribute('href', `mailto:${hotel.email}`);
+                    mailA.textContent = hotel.email;
+                }
+            }
+        }
+
+        // Property Google Maps & WhatsApp links
+        const mapLink = hotel.mapsUrl || hotel.directionsUrl;
+        if (mapLink) {
+            document.querySelectorAll('a.map-btn, a[href*="maps.app.goo.gl"], a[href*="maps.google.com"]').forEach((a) => {
+                a.setAttribute('href', mapLink);
+            });
+        }
+        if (hotel.directionsUrl) {
+            document.querySelectorAll('a[href*="google.com/maps/dir"]').forEach((a) => {
+                a.setAttribute('href', hotel.directionsUrl);
+            });
+        }
+        if (hotel.whatsapp) {
+            const waClean = hotel.whatsapp.replace(/[^\d]/g, '');
+            if (waClean) {
+                document.querySelectorAll('a[href*="wa.me/"]').forEach((a) => {
+                    a.setAttribute('href', `https://wa.me/${waClean}`);
+                });
+            }
+        }
+
+        // Property location label in header/footer
+        const footerBrand = document.querySelector('.footer-brand-name');
+        const footerLoc = document.querySelector('.footer-location');
+        if (footerBrand && hotel.name) footerBrand.textContent = hotel.name;
+        if (footerLoc && hotel.locationLabel) footerLoc.textContent = `${hotel.locationLabel} | Ladakh`;
+
+        function getFeatureIcon(text) {
+            const t = String(text || '').toLowerCase();
+            if (t.includes('bed')) return 'fas fa-bed';
+            if (t.includes('washroom') || t.includes('bath')) return 'fas fa-bath';
+            if (t.includes('geyser') || t.includes('shower') || t.includes('water')) return 'fas fa-shower';
+            if (t.includes('seat') || t.includes('chair') || t.includes('sofa')) return 'fas fa-couch';
+            if (t.includes('wifi') || t.includes('wi-fi')) return 'fas fa-wifi';
+            if (t.includes('balcony') || t.includes('mountain') || t.includes('view')) return 'fas fa-mountain';
+            if (t.includes('guest')) return 'fas fa-user-friends';
+            if (t.includes('park')) return 'fas fa-parking';
+            return 'fas fa-check';
+        }
+
+        // Accommodations / Rooms (supports both static cards and dynamic grids)
+        const dynamicRoomsGrid = document.getElementById('dynamicRoomsGrid');
+        const roomsEmptyNotice = document.getElementById('roomsEmptyNotice');
+        if (dynamicRoomsGrid && Array.isArray(hotel.accommodations)) {
+            const publishedRooms = hotel.accommodations.filter((a) => a.isPublished);
+            if (publishedRooms.length === 0) {
+                dynamicRoomsGrid.innerHTML = '';
+                if (roomsEmptyNotice) roomsEmptyNotice.style.display = '';
+            } else {
+                if (roomsEmptyNotice) roomsEmptyNotice.style.display = 'none';
+                dynamicRoomsGrid.innerHTML = '';
+                publishedRooms.forEach((acc) => {
+                    const card = document.createElement('div');
+                    card.className = 'room-card';
+
+                    const hasImg = Boolean(acc.imageAsset?.publicUrl);
+                    if (hasImg) {
+                        const imgWrap = document.createElement('div');
+                        imgWrap.className = 'room-image-container';
+                        const img = document.createElement('img');
+                        img.className = 'room-image';
+                        img.src = acc.imageAsset.publicUrl;
+                        img.alt = acc.imageAsset.altText || acc.name;
+                        imgWrap.appendChild(img);
+
+                        const overlay = document.createElement('div');
+                        overlay.className = 'room-overlay';
+                        const tag = document.createElement('div');
+                        tag.className = 'room-tag';
+                        tag.textContent = acc.categoryTag;
+                        overlay.appendChild(tag);
+                        imgWrap.appendChild(overlay);
+                        card.appendChild(imgWrap);
+                    }
+
+                    const content = document.createElement('div');
+                    content.className = 'room-content';
+
+                    if (!hasImg && acc.categoryTag) {
+                        const tag = document.createElement('div');
+                        tag.className = 'room-tag';
+                        tag.textContent = acc.categoryTag;
+                        content.appendChild(tag);
+                    }
+
+                    const h3 = document.createElement('h3');
+                    h3.className = 'room-name';
+                    h3.textContent = acc.name;
+                    content.appendChild(h3);
+
+                    const p = document.createElement('p');
+                    p.className = 'room-description';
+                    p.textContent = acc.description;
+                    content.appendChild(p);
+
+                    let features = [];
+                    try { features = typeof acc.featuresJson === 'string' ? JSON.parse(acc.featuresJson) : (acc.featuresJson || []); } catch { features = []; }
+                    if (features.length) {
+                        const fWrap = document.createElement('div');
+                        fWrap.className = 'room-features';
+                        features.forEach((ft) => {
+                            const span = document.createElement('span');
+                            span.className = 'room-feature';
+                            const icon = document.createElement('i');
+                            icon.className = getFeatureIcon(ft);
+                            span.appendChild(icon);
+                            span.appendChild(document.createTextNode(` ${ft}`));
+                            fWrap.appendChild(span);
+                        });
+                        content.appendChild(fWrap);
+                    }
+
+                    const footer = document.createElement('div');
+                    footer.className = 'room-footer';
+                    const priceDiv = document.createElement('div');
+                    priceDiv.className = 'room-price';
+                    const priceSpan = document.createElement('span');
+                    priceSpan.className = acc.pricePerNight ? 'price-amount' : 'price-inquiry';
+                    priceSpan.textContent = acc.pricePerNight || 'Call for Direct Tariff';
+                    priceDiv.appendChild(priceSpan);
+                    footer.appendChild(priceDiv);
+
+                    const cta = document.createElement('a');
+                    cta.className = 'room-book-btn';
+                    cta.href = `tel:${(hotel.phone || '+918899452417').replace(/\s+/g, '')}`;
+                    const ctaLabel = document.createElement('span');
+                    ctaLabel.textContent = 'Call to Inquire';
+                    const ctaIcon = document.createElement('i');
+                    ctaIcon.className = 'fas fa-arrow-right';
+                    cta.appendChild(ctaLabel);
+                    cta.appendChild(ctaIcon);
+                    footer.appendChild(cta);
+
+                    content.appendChild(footer);
+                    card.appendChild(content);
+                    dynamicRoomsGrid.appendChild(card);
+                });
+            }
+        } else {
+            const roomCards = document.querySelectorAll('.rooms-grid .room-card');
+            if (roomCards.length && Array.isArray(hotel.accommodations)) {
+                hotel.accommodations.forEach((acc, idx) => {
+                    const card = roomCards[idx];
+                    if (!card) return;
+                    card.style.display = acc.isPublished ? '' : 'none';
+                    if (!acc.isPublished) return;
+
+                    const tagEl = card.querySelector('.room-tag');
+                    const nameEl = card.querySelector('.room-name');
+                    const descEl = card.querySelector('.room-description');
+                    const priceEl = card.querySelector('.price-amount');
+                    const imgEl = card.querySelector('.room-image-container img');
+
+                    if (tagEl && acc.categoryTag) tagEl.textContent = acc.categoryTag;
+                    if (nameEl && acc.name) nameEl.textContent = acc.name;
+                    if (descEl && acc.description) descEl.textContent = acc.description;
+                    if (priceEl && acc.pricePerNight) priceEl.textContent = acc.pricePerNight;
+                    if (imgEl && acc.imageAsset?.publicUrl) {
+                        imgEl.setAttribute('src', acc.imageAsset.publicUrl);
+                        if (acc.imageAsset.altText) imgEl.setAttribute('alt', acc.imageAsset.altText);
+                    }
+                });
+            }
+        }
+
+        // Dynamic Amenities (#dynamicAmenitiesGrid rendered using .amenity-category matching original properties)
+        const dynAmenSection = document.getElementById('dynamicAmenitiesSection');
+        const dynAmenGrid = document.getElementById('dynamicAmenitiesGrid');
+        if (dynAmenSection && dynAmenGrid && Array.isArray(hotel.amenities)) {
+            const pubAmen = hotel.amenities.filter((a) => a.isPublished);
+            if (pubAmen.length) {
+                dynAmenSection.style.display = '';
+                dynAmenGrid.innerHTML = '';
+                const categoryMeta = {
+                    accommodation: { title: 'Accommodation', icon: 'fas fa-bed' },
+                    facilities: { title: 'Facilities & Views', icon: 'fas fa-concierge-bell' },
+                    connectivity: { title: 'Facilities & Views', icon: 'fas fa-concierge-bell' },
+                    views: { title: 'Facilities & Views', icon: 'fas fa-concierge-bell' },
+                    dining: { title: 'Dining & Breakfast', icon: 'fas fa-utensils' },
+                    comfort: { title: 'Comfort & Care', icon: 'fas fa-spa' }
+                };
+                const groups = new Map();
+                pubAmen.forEach((am) => {
+                    const key = (am.category || 'facilities').toLowerCase();
+                    const meta = categoryMeta[key] || { title: 'Amenities & Services', icon: am.iconClass || 'fas fa-concierge-bell' };
+                    if (!groups.has(meta.title)) {
+                        groups.set(meta.title, { icon: meta.icon, items: [] });
+                    }
+                    groups.get(meta.title).items.push(am);
+                });
+                groups.forEach((group, title) => {
+                    const catCard = document.createElement('div');
+                    catCard.className = 'amenity-category';
+
+                    const iconWrap = document.createElement('div');
+                    iconWrap.className = 'category-icon';
+                    const icon = document.createElement('i');
+                    icon.className = group.icon;
+                    iconWrap.appendChild(icon);
+                    catCard.appendChild(iconWrap);
+
+                    const h3 = document.createElement('h3');
+                    h3.className = 'category-title';
+                    h3.textContent = title;
+                    catCard.appendChild(h3);
+
+                    const ul = document.createElement('ul');
+                    ul.className = 'amenity-list';
+                    group.items.forEach((am) => {
+                        const li = document.createElement('li');
+                        li.className = 'amenity-item';
+                        const check = document.createElement('i');
+                        check.className = 'fas fa-check-circle';
+                        const span = document.createElement('span');
+                        span.textContent = am.name;
+                        li.appendChild(check);
+                        li.appendChild(span);
+                        ul.appendChild(li);
+                    });
+                    catCard.appendChild(ul);
+                    dynAmenGrid.appendChild(catCard);
+                });
+            }
+        }
+
+        function ensureGalleryLightbox(galleryGrid) {
+            if (!galleryGrid || galleryGrid.dataset.lightboxBound === '1') return;
+            galleryGrid.dataset.lightboxBound = '1';
+
+            let modal = document.querySelector('.gallery-modal');
+            const hasStaticLightbox = Boolean(modal);
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.className = 'gallery-modal';
+                modal.innerHTML = `
+                    <div class="gallery-modal-content">
+                        <button class="gallery-modal-close" aria-label="Close gallery">
+                            <i class="fas fa-times"></i>
+                        </button>
+                        <img class="gallery-modal-img" src="" alt="">
+                        <div class="gallery-modal-caption"></div>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+
+                const closeBtn = modal.querySelector('.gallery-modal-close');
+                const closeModal = () => {
+                    modal.style.opacity = '0';
+                    modal.classList.remove('active');
+                    setTimeout(() => {
+                        modal.style.display = 'none';
+                        document.body.style.overflow = '';
+                    }, 300);
+                };
+
+                if (closeBtn) closeBtn.addEventListener('click', closeModal);
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) closeModal();
+                });
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape' && modal.classList.contains('active')) closeModal();
+                });
+            }
+
+            const modalImg = modal.querySelector('.gallery-modal-img');
+            const modalCaption = modal.querySelector('.gallery-modal-caption');
+
+            galleryGrid.addEventListener('click', (e) => {
+                const item = e.target.closest('.gallery-item');
+                if (!item || (hasStaticLightbox && item.dataset.dynamicGallery !== '1')) return;
+                const img = item.querySelector('img');
+                if (!img || !img.src) return;
+                const captionText = item.querySelector('.gallery-text')?.textContent || img.alt || '';
+                if (modalImg) {
+                    modalImg.src = img.src;
+                    modalImg.alt = captionText;
+                }
+                if (modalCaption) modalCaption.textContent = captionText;
+                modal.style.display = 'flex';
+                setTimeout(() => {
+                    modal.style.opacity = '1';
+                    modal.classList.add('active');
+                    document.body.style.overflow = 'hidden';
+                }, 10);
+            });
+        }
+
+        // Property Photo Gallery (.gallery-section .gallery-grid)
+        const galleryEmptyNotice = document.getElementById('galleryEmptyNotice');
+        if (Array.isArray(hotel.galleryImages)) {
+            const propGallery = hotel.galleryImages.filter((g) => g.category !== 'property_hero' && g.isPublished);
+            const galleryGrid = document.querySelector('.gallery-section .gallery-grid');
+            if (galleryGrid) {
+                ensureGalleryLightbox(galleryGrid);
+                if (propGallery.length === 0) {
+                    if (galleryEmptyNotice) galleryEmptyNotice.style.display = '';
+                } else {
+                    if (galleryEmptyNotice) galleryEmptyNotice.style.display = 'none';
+                    const existingItems = galleryGrid.querySelectorAll('.gallery-item');
+                    propGallery.forEach((g, idx) => {
+                        if (!g.mediaAsset?.publicUrl) return;
+                        const labelText = g.title || g.mediaAsset.altText || hotel.name;
+                        if (existingItems[idx]) {
+                            existingItems[idx].style.display = '';
+                            const img = existingItems[idx].querySelector('img');
+                            if (img) {
+                                img.setAttribute('src', g.mediaAsset.publicUrl);
+                                img.setAttribute('alt', labelText);
+                            }
+                            const txtEl = existingItems[idx].querySelector('.gallery-text');
+                            if (txtEl) txtEl.textContent = labelText;
+                        } else {
+                            const div = document.createElement('div');
+                            div.className = 'gallery-item';
+                            div.dataset.dynamicGallery = '1';
+
+                            const img = document.createElement('img');
+                            img.src = g.mediaAsset.publicUrl;
+                            img.alt = labelText;
+                            div.appendChild(img);
+
+                            const overlay = document.createElement('div');
+                            overlay.className = 'gallery-overlay';
+                            const textDiv = document.createElement('div');
+                            textDiv.className = 'gallery-text';
+                            textDiv.textContent = labelText;
+                            overlay.appendChild(textDiv);
+                            div.appendChild(overlay);
+
+                            galleryGrid.appendChild(div);
+                        }
+                    });
+                    for (let j = propGallery.length; j < existingItems.length; j++) {
+                        existingItems[j].style.display = 'none';
+                    }
+                }
+            }
+        }
+    }
+
+    function applyGlobalSettings(slug, settings) {
         if (!settings) return;
-        if (settings.contact_phone) {
+        const isPropertyPage = [
+            'hotel-rangyul',
+            'rangyul-resort',
+            'galaxy-hotel',
+            'sky-line-hotel-kargil',
+            'zara-guest-house'
+        ].includes(slug);
+
+        if (!isPropertyPage && settings.contact_phone) {
             const telClean = settings.contact_phone.replace(/\s+/g, '');
             document.querySelectorAll('a[href^="tel:"]').forEach((a) => {
                 a.setAttribute('href', `tel:${telClean}`);
-                if (a.textContent.includes('88994')) {
+                if (a.textContent.trim().startsWith('+') || a.textContent.includes('88994')) {
                     a.textContent = settings.contact_phone;
                 }
             });
         }
-        if (settings.contact_email) {
+        if (!isPropertyPage && settings.contact_email) {
             document.querySelectorAll('a[href^="mailto:"]').forEach((a) => {
                 a.setAttribute('href', `mailto:${settings.contact_email}`);
                 if (a.textContent.includes('@')) {
@@ -101,16 +607,32 @@
                 }
             });
         }
+        if (settings.social_instagram) {
+            document.querySelectorAll('a[href*="instagram.com"]').forEach((a) => {
+                a.setAttribute('href', settings.social_instagram);
+            });
+        }
+        if (settings.social_facebook) {
+            document.querySelectorAll('a[href*="facebook.com"]').forEach((a) => {
+                a.setAttribute('href', settings.social_facebook);
+            });
+        }
+        if (!isPropertyPage && settings.directions_url) {
+            document.querySelectorAll('footer a[href*="google.com/maps"], .contact-page a[href*="google.com/maps/dir"]').forEach((a) => {
+                a.setAttribute('href', settings.directions_url);
+            });
+        }
     }
 
     async function hydrate() {
         const slug = getCurrentSlug();
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 2500);
+        const timer = setTimeout(() => controller.abort(), 4000);
 
         try {
-            const res = await fetch(`${API_BASE}/public/bootstrap/${encodeURIComponent(slug)}`, {
+            const res = await fetch(`${API_BASE}/public/bootstrap/${encodeURIComponent(slug)}?t=${Date.now()}`, {
                 signal: controller.signal,
+                cache: 'no-store',
                 headers: { Accept: 'application/json' }
             });
             clearTimeout(timer);
@@ -119,13 +641,14 @@
             const json = await res.json();
             if (!json || !json.success || !json.data) return;
 
-            const { page, hotels, settings } = json.data;
+            const { page, hotels, settings, heroSlides } = json.data;
             applySeoMetadata(page);
-            applyContentSections(page?.sections);
-            applyAccommodations(slug, hotels);
-            applyGlobalSettings(settings);
+            applyHeroSlides(heroSlides);
+            applyContentSections(slug, page?.sections);
+            if (slug === 'index') applyHomepageProperties(hotels);
+            applyPropertyPage(slug, hotels);
+            applyGlobalSettings(slug, settings);
         } catch {
-            // Silent graceful fallback to static HTML
             clearTimeout(timer);
         }
     }
