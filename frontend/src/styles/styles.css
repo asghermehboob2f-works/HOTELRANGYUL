@@ -3537,11 +3537,16 @@ textarea.booking-input {
   }
 }
 
-a:focus,
-button:focus,
-input:focus,
-select:focus {
-  outline: 3px solid var(--luxury-gold);
+a:focus:not(:focus-visible),
+button:focus:not(:focus-visible) {
+  outline: none;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--luxury-gold);
   outline-offset: 2px;
 }
 

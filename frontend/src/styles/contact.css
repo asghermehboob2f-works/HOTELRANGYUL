@@ -1686,13 +1686,21 @@
 }
 
 /* Focus styles for keyboard navigation */
-.form-control:focus,
-.contact-submit-btn:focus,
-.map-directions-btn:focus,
-.modal-close-btn:focus,
-.hero-scroll-btn:focus,
-.social-contact-icon:focus {
-    outline: 3px solid var(--luxury-gold);
+.contact-submit-btn:focus:not(:focus-visible),
+.map-directions-btn:focus:not(:focus-visible),
+.modal-close-btn:focus:not(:focus-visible),
+.hero-scroll-btn:focus:not(:focus-visible),
+.social-contact-icon:focus:not(:focus-visible) {
+    outline: none;
+}
+
+.form-control:focus-visible,
+.contact-submit-btn:focus-visible,
+.map-directions-btn:focus-visible,
+.modal-close-btn:focus-visible,
+.hero-scroll-btn:focus-visible,
+.social-contact-icon:focus-visible {
+    outline: 2px solid var(--luxury-gold);
     outline-offset: 2px;
 }
 

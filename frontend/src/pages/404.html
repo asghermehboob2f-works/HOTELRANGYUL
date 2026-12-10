@@ -3,150 +3,102 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Page Not Found | Rangyul Group of Hotels | Kargil Ladakh</title>
-    <meta name="description" content="The page you are looking for in the Himalayas could not be found. Explore luxury accommodations at Hotel Rangyul, Rangyul Resort, and Galaxy Hotel in Kargil, Ladakh.">
+    <title>Page Not Found | Rangyul Group of Hotels</title>
+    <meta name="description" content="The requested page could not be found on Rangyul Group of Hotels.">
     <meta name="robots" content="noindex, follow">
-    
+
     <link rel="icon" type="image/x-icon" href="logofav.ico">
     <link rel="shortcut icon" type="image/x-icon" href="logofav.ico">
-    
+
     <link rel="stylesheet" href="assets/css/styles.css?v=2.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
+
     <style>
-        .error-hero {
-            min-height: 80vh;
+        .error-page {
+            min-height: 72vh;
             display: flex;
             align-items: center;
             justify-content: center;
+            padding: 130px 24px 80px;
+            background: #0c1017;
             text-align: center;
-            padding: 120px 20px 60px;
-            background: linear-gradient(135deg, #0d131a 0%, #1a2530 100%);
-            position: relative;
         }
-        .error-card {
-            max-width: 650px;
-            background: rgba(18, 26, 36, 0.85);
-            border: 1px solid rgba(212, 175, 55, 0.3);
-            border-radius: 12px;
-            padding: 50px 30px;
-            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
-            backdrop-filter: blur(10px);
-        }
-        .error-badge {
-            display: inline-block;
-            background: rgba(212, 175, 55, 0.15);
-            color: #d4af37;
-            padding: 6px 16px;
-            border-radius: 50px;
-            font-size: 0.85rem;
-            letter-spacing: 2px;
-            text-transform: uppercase;
-            font-weight: 600;
-            margin-bottom: 20px;
-            border: 1px solid rgba(212, 175, 55, 0.4);
+        .error-inner {
+            max-width: 520px;
+            width: 100%;
         }
         .error-code {
-            font-size: 5rem;
-            font-weight: 800;
+            font-family: 'Cinzel', Georgia, serif;
+            font-size: 4.25rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
             color: #d4af37;
             line-height: 1;
-            margin-bottom: 10px;
-            font-family: 'Cinzel', serif, Georgia;
-            text-shadow: 0 0 20px rgba(212, 175, 55, 0.4);
+            margin-bottom: 16px;
         }
         .error-title {
-            font-size: 1.8rem;
+            font-family: 'Cinzel', Georgia, serif;
+            font-size: 1.65rem;
+            font-weight: 500;
             color: #ffffff;
-            margin-bottom: 15px;
-            font-family: 'Cinzel', serif, Georgia;
+            margin-bottom: 12px;
         }
-        .error-text {
-            color: #b0c4de;
-            font-size: 1.05rem;
-            line-height: 1.6;
-            margin-bottom: 30px;
+        .error-message {
+            font-family: 'Inter', sans-serif;
+            font-size: 0.98rem;
+            line-height: 1.65;
+            color: #a4b1c2;
+            margin-bottom: 32px;
         }
         .error-actions {
             display: flex;
-            gap: 15px;
             justify-content: center;
+            gap: 12px;
             flex-wrap: wrap;
         }
-        .error-btn-primary {
-            background: linear-gradient(135deg, #d4af37 0%, #aa8c2c 100%);
-            color: #0b1118;
-            padding: 12px 28px;
-            border-radius: 6px;
-            font-weight: 700;
+        .error-btn {
+            display: inline-block;
+            padding: 11px 24px;
+            font-size: 0.9rem;
+            font-weight: 600;
             text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            transition: all 0.3s ease;
+            border-radius: 4px;
+            transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+        }
+        .error-btn-primary {
+            background: #d4af37;
+            color: #0c1017;
         }
         .error-btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(212, 175, 55, 0.4);
-            color: #000;
+            background: #e2c154;
+            color: #0c1017;
         }
         .error-btn-secondary {
             background: transparent;
-            color: #d4af37;
-            border: 1px solid rgba(212, 175, 55, 0.6);
-            padding: 12px 24px;
-            border-radius: 6px;
-            font-weight: 600;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            transition: all 0.3s ease;
+            color: #e5e9f0;
+            border: 1px solid rgba(255, 255, 255, 0.22);
         }
         .error-btn-secondary:hover {
-            background: rgba(212, 175, 55, 0.1);
-            color: #ffffff;
             border-color: #d4af37;
+            color: #d4af37;
         }
-        .quick-hotels-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 15px;
-            margin-top: 35px;
-            padding-top: 25px;
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        .error-links {
+            margin-top: 36px;
+            padding-top: 22px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 0.88rem;
+            color: #7d8b9e;
         }
-        .quick-hotel-item {
+        .error-links a {
+            color: #c2ccd9;
             text-decoration: none;
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 8px;
-            padding: 12px 8px;
-            transition: all 0.3s ease;
+            margin: 0 8px;
         }
-        .quick-hotel-item:hover {
-            border-color: #d4af37;
-            background: rgba(212, 175, 55, 0.08);
-        }
-        .quick-hotel-name {
-            display: block;
-            color: #ffffff;
-            font-size: 0.9rem;
-            font-weight: 600;
-        }
-        .quick-hotel-loc {
-            display: block;
-            color: #8da4be;
-            font-size: 0.75rem;
-            margin-top: 4px;
-        }
-        @media (max-width: 600px) {
-            .quick-hotels-grid {
-                grid-template-columns: 1fr;
-            }
-            .error-code {
-                font-size: 3.5rem;
-            }
+        .error-links a:hover {
+            color: #d4af37;
         }
     </style>
 </head>
@@ -157,7 +109,7 @@
             <a href="/" class="logo">
                 <img src="assets/images/logo.png" alt="Rangyul Group of Hotels Logo" class="logo-img">
             </a>
-            
+
             <nav class="nav-menu">
                 <a href="/" class="nav-link">Home</a>
                 <a href="hotel-rangyul" class="nav-link">Hotel Rangyul</a>
@@ -165,7 +117,7 @@
                 <a href="galaxy-hotel" class="nav-link">Galaxy Hotel</a>
                 <a href="contact" class="nav-link nav-cta" style="color: #000000 !important; -webkit-text-fill-color: #000000 !important;">Contact</a>
             </nav>
-            
+
             <button class="mobile-menu-toggle" aria-label="Toggle mobile menu">
                 <span></span>
                 <span></span>
@@ -174,37 +126,21 @@
         </div>
     </header>
 
-    <main class="error-hero">
-        <div class="error-card">
-            <span class="error-badge"><i class="fas fa-compass"></i> Lost in the Mountains</span>
+    <main class="error-page">
+        <div class="error-inner">
             <div class="error-code">404</div>
             <h1 class="error-title">Page Not Found</h1>
-            <p class="error-text">
-                The Himalayan sanctuary you are seeking appears to have moved or does not exist. Allow us to guide you back to our luxury properties in Kargil, Ladakh.
+            <p class="error-message">
+                The page you requested could not be found. It may have been moved or the URL may be incorrect.
             </p>
-            
             <div class="error-actions">
-                <a href="/" class="error-btn-primary">
-                    <i class="fas fa-home"></i> Return to Home
-                </a>
-                <a href="contact" class="error-btn-secondary">
-                    <i class="fas fa-headset"></i> Contact Support
-                </a>
+                <a href="/" class="error-btn error-btn-primary">Back to Home</a>
+                <a href="contact" class="error-btn error-btn-secondary">Contact Us</a>
             </div>
-
-            <div class="quick-hotels-grid">
-                <a href="hotel-rangyul" class="quick-hotel-item">
-                    <span class="quick-hotel-name">Hotel Rangyul</span>
-                    <span class="quick-hotel-loc">Baroo, Kargil</span>
-                </a>
-                <a href="rangyul-resort" class="quick-hotel-item">
-                    <span class="quick-hotel-name">Rangyul Resort</span>
-                    <span class="quick-hotel-loc">Khurba Thang, Kargil</span>
-                </a>
-                <a href="galaxy-hotel" class="quick-hotel-item">
-                    <span class="quick-hotel-name">Galaxy Hotel</span>
-                    <span class="quick-hotel-loc">Central Market, Kargil</span>
-                </a>
+            <div class="error-links">
+                <a href="hotel-rangyul">Hotel Rangyul</a> &middot;
+                <a href="rangyul-resort">Rangyul Resort</a> &middot;
+                <a href="galaxy-hotel">Galaxy Hotel</a>
             </div>
         </div>
     </main>
@@ -214,10 +150,10 @@
         <div class="container">
             <div class="footer-bottom" style="text-align:center; padding: 25px 0;">
                 <div class="legal-links-footer" style="display:flex; justify-content:center; gap:20px; flex-wrap:wrap; margin-bottom:15px;">
-                    <a href="guide-staying-in-kargil" style="color:var(--luxury-gold); text-decoration:none; font-size:14px;"><i class="fas fa-compass"></i> Travel Guides</a>
-                    <a href="privacy-policy" style="color:var(--luxury-gold); text-decoration:none; font-size:14px;"><i class="fas fa-shield-alt"></i> Privacy Policy</a>
-                    <a href="terms-conditions" style="color:var(--luxury-gold); text-decoration:none; font-size:14px;"><i class="fas fa-file-contract"></i> Terms & Conditions</a>
-                    <a href="contact" style="color:var(--luxury-gold); text-decoration:none; font-size:14px;"><i class="fas fa-headset"></i> Contact Support</a>
+                    <a href="guide-staying-in-kargil" style="color:var(--luxury-gold); text-decoration:none; font-size:14px;">Travel Guides</a>
+                    <a href="privacy-policy" style="color:var(--luxury-gold); text-decoration:none; font-size:14px;">Privacy Policy</a>
+                    <a href="terms-conditions" style="color:var(--luxury-gold); text-decoration:none; font-size:14px;">Terms &amp; Conditions</a>
+                    <a href="contact" style="color:var(--luxury-gold); text-decoration:none; font-size:14px;">Contact</a>
                 </div>
                 <p>&copy; <span id="currentYear"></span> Rangyul Group of Hotels. All Rights Reserved. Kargil, Ladakh &ndash; 194103</p>
             </div>

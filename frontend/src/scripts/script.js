@@ -100,25 +100,33 @@ function initMobileMenu() {
 function initScrollProgress() {
     const scrollProgress = document.querySelector('.scroll-progress');
     if (!scrollProgress) return;
-    
+
+    let ticking = false;
     window.addEventListener('scroll', function() {
-        const windowHeight = document.documentElement.scrollHeight - window.innerHeight;
-        const scrolled = (window.scrollY / windowHeight) * 100;
-        scrollProgress.style.width = `${scrolled}%`;
-    });
+        if (ticking) return;
+        ticking = true;
+        window.requestAnimationFrame(function() {
+            const windowHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const scrolled = windowHeight > 0 ? (window.scrollY / windowHeight) * 100 : 0;
+            scrollProgress.style.width = `${scrolled}%`;
+            ticking = false;
+        });
+    }, { passive: true });
 }
 
 function initHeaderScroll() {
     const header = document.querySelector('.header');
     if (!header) return;
-    
+
+    let ticking = false;
     window.addEventListener('scroll', function() {
-        if (window.scrollY > 100) {
-            header.classList.add('scrolled');
-        } else {
-            header.classList.remove('scrolled');
-        }
-    });
+        if (ticking) return;
+        ticking = true;
+        window.requestAnimationFrame(function() {
+            header.classList.toggle('scrolled', window.scrollY > 100);
+            ticking = false;
+        });
+    }, { passive: true });
 }
 
 function initHeroSlider() {

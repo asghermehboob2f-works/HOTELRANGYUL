@@ -1890,15 +1890,22 @@
     }
 }
 
-.premium-cta-button:focus,
-.room-book-btn:focus,
-.map-btn:focus,
-.contact-btn:focus,
-.back-to-top:focus,
-.booking-input:focus,
-.booking-btn:focus,
-.nav-cta:focus,
-.nav-link:focus {
+.nav-link:focus:not(:focus-visible),
+.nav-cta:focus:not(:focus-visible),
+button:focus:not(:focus-visible),
+a:focus:not(:focus-visible) {
+    outline: none;
+}
+
+.premium-cta-button:focus-visible,
+.room-book-btn:focus-visible,
+.map-btn:focus-visible,
+.contact-btn:focus-visible,
+.back-to-top:focus-visible,
+.booking-input:focus-visible,
+.booking-btn:focus-visible,
+.nav-cta:focus-visible,
+.nav-link:focus-visible {
     outline: 2px solid var(--luxury-gold);
     outline-offset: 2px;
 }
