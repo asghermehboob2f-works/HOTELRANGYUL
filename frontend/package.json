@@ -1,0 +1,14 @@
+{
+  "name": "rangyul-hotels-frontend",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Rangyul Group of Hotels - Public Website & Admin CMS Frontend",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test": "node server.js --test"
+  },
+  "author": "Rangyul Group of Hotels",
+  "license": "ISC"
+}

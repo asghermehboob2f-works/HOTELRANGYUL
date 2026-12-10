@@ -1,21 +1,23 @@
 {
-  "name": "rangyul-hotels",
-  "version": "1.0.0",
-  "description": "Rangyul Group of Hotels - Official Website",
-  "main": "server.js",
+  "name": "rangyul-hotels-workspace",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Rangyul Group of Hotels - Full-Stack Production Platform",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node server.js",
-    "validate": "python tools/validate_project.py",
-    "test": "node server.js --test"
+    "setup": "node scripts/setup/setup.js",
+    "start": "node scripts/setup/start-all.js",
+    "dev": "node scripts/setup/start-all.js --dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:backend": "npm --prefix backend run dev",
+    "start:frontend": "npm --prefix frontend start",
+    "start:backend": "npm --prefix backend start",
+    "prisma:generate": "npm --prefix backend run prisma:generate",
+    "prisma:migrate": "npm --prefix backend run prisma:migrate",
+    "prisma:seed": "npm --prefix backend run prisma:seed",
+    "cleanup:media": "npm --prefix backend run cleanup-media",
+    "test": "npm --prefix frontend test && npm --prefix backend test",
+    "validate": "python scripts/maintenance/validate_project.py"
   },
-  "keywords": [
-    "hotels",
-    "kargil",
-    "ladakh",
-    "hospitality",
-    "resort"
-  ],
   "author": "Rangyul Group of Hotels",
   "license": "ISC"
 }

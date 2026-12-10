@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Admin CMS | Rangyul Group of Hotels</title>
+    <link rel="icon" type="image/x-icon" href="/logofav.ico">
+    <link rel="stylesheet" href="/admin/styles/admin.css">
+</head>
+<body>
+    <!-- Login View -->
+    <div id="loginView" class="login-screen">
+        <div class="login-card">
+            <div class="login-brand">
+                <img src="/assets/images/logo.png" alt="Rangyul Hotels" class="login-logo">
+                <h1>Rangyul Hotels CMS</h1>
+                <p>Authorized Administrator Access Only</p>
+            </div>
+            <form id="loginForm" class="stack-form">
+                <div class="field">
+                    <label for="loginEmail">Administrator Email</label>
+                    <input type="email" id="loginEmail" required autocomplete="username" placeholder="admin@rangyulhotels.in">
+                </div>
+                <div class="field">
+                    <label for="loginPassword">Password</label>
+                    <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="Enter your password">
+                </div>
+                <div id="loginError" class="alert alert-error hidden"></div>
+                <button type="submit" class="btn btn-primary btn-block" id="loginBtn">Sign In</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Authenticated Dashboard Shell -->
+    <div id="appShell" class="app-shell hidden">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <img src="/assets/images/logo.png" alt="Rangyul Hotels" class="sidebar-logo">
+                <div>
+                    <strong>Rangyul CMS</strong>
+                    <span class="badge-env">Admin Panel</span>
+                </div>
+            </div>
+            <nav class="sidebar-nav" id="sidebarNav">
+                <button class="nav-item active" data-tab="dashboard">Dashboard</button>
+                <button class="nav-item" data-tab="pages">Pages &amp; Content</button>
+                <button class="nav-item" data-tab="hotels">Hotels &amp; Rooms</button>
+                <button class="nav-item" data-tab="gallery">Gallery &amp; Media</button>
+                <button class="nav-item" data-tab="amenities">Amenities &amp; Offers</button>
+                <button class="nav-item" data-tab="settings">Navigation &amp; Settings</button>
+                <button class="nav-item" data-tab="audit">Audit Logs</button>
+                <button class="nav-item" data-tab="security">Account Security</button>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="admin-badge">
+                    <div id="adminNameDisplay">Administrator</div>
+                    <small id="adminEmailDisplay"></small>
+                </div>
+                <div class="sidebar-actions">
+                    <a href="/" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">View Site</a>
+                    <button id="logoutBtn" class="btn btn-danger btn-sm">Logout</button>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <header class="topbar">
+                <button id="mobileMenuBtn" class="btn btn-ghost btn-sm mobile-only">Menu</button>
+                <h2 id="pageHeading">Dashboard</h2>
+                <div id="toastBanner" class="toast hidden"></div>
+            </header>
+            <section id="tabContent" class="tab-content"></section>
+        </main>
+    </div>
+
+    <script type="module" src="/admin/scripts/admin.js"></script>
+</body>
+</html>

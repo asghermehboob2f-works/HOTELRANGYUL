@@ -1,0 +1,249 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Admin {
+  id                  String         @id @default(uuid())
+  email               String         @unique
+  name                String
+  passwordHash        String         @map("password_hash")
+  isActive            Boolean        @default(true) @map("is_active")
+  failedLoginAttempts Int            @default(0) @map("failed_login_attempts")
+  lockedUntil         DateTime?      @map("locked_until")
+  lastLoginAt         DateTime?      @map("last_login_at")
+  createdAt           DateTime       @default(now()) @map("created_at")
+  updatedAt           DateTime       @updatedAt @map("updated_at")
+
+  sessions            AdminSession[]
+  auditLogs           AuditLog[]
+
+  @@map("admins")
+}
+
+model AdminSession {
+  id        String   @id @default(uuid())
+  adminId   String   @map("admin_id")
+  tokenHash String   @unique @map("token_hash")
+  csrfToken String   @map("csrf_token")
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  admin     Admin    @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId])
+  @@index([expiresAt])
+  @@map("admin_sessions")
+}
+
+model Page {
+  id              String           @id @default(uuid())
+  slug            String           @unique
+  title           String
+  metaDescription String           @map("meta_description")
+  canonicalUrl    String?          @map("canonical_url")
+  isPublished     Boolean          @default(true) @map("is_published")
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
+
+  sections        ContentSection[]
+
+  @@map("pages")
+}
+
+model ContentSection {
+  id          String   @id @default(uuid())
+  pageId      String   @map("page_id")
+  sectionKey  String   @map("section_key")
+  heading     String?
+  subheading  String?
+  body        String?
+  ctaLabel    String?  @map("cta_label")
+  ctaUrl      String?  @map("cta_url")
+  sortOrder   Int      @default(0) @map("sort_order")
+  isPublished Boolean  @default(true) @map("is_published")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  page        Page     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@unique([pageId, sectionKey])
+  @@index([pageId, sortOrder])
+  @@map("content_sections")
+}
+
+model Hotel {
+  id             String          @id @default(uuid())
+  slug           String          @unique
+  name           String
+  tagline        String?
+  description    String
+  address        String
+  phone          String
+  email          String?
+  whatsapp       String?
+  latitude       Float?
+  longitude      Float?
+  totalRooms     Int             @default(0) @map("total_rooms")
+  isPublished    Boolean         @default(true) @map("is_published")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+
+  accommodations Accommodation[]
+  amenities      Amenity[]
+  galleryImages  GalleryImage[]
+
+  @@map("hotels")
+}
+
+model MediaAsset {
+  id           String          @id @default(uuid())
+  filename     String          @unique
+  originalName String          @map("original_name")
+  mimeType     String          @map("mime_type")
+  sizeBytes    Int             @map("size_bytes")
+  width        Int?
+  height       Int?
+  storagePath  String          @map("storage_path")
+  publicUrl    String          @map("public_url")
+  altText      String?         @map("alt_text")
+  createdAt    DateTime        @default(now()) @map("created_at")
+  updatedAt    DateTime        @updatedAt @map("updated_at")
+
+  accommodations Accommodation[]
+  galleryImages  GalleryImage[]
+
+  @@map("media_assets")
+}
+
+model Accommodation {
+  id            String      @id @default(uuid())
+  hotelId       String      @map("hotel_id")
+  name          String
+  categoryTag   String      @map("category_tag")
+  description   String
+  pricePerNight String?     @map("price_per_night")
+  capacity      String?
+  bedType       String?     @map("bed_type")
+  roomSize      String?     @map("room_size")
+  featuresJson  String      @default("[]") @map("features_json")
+  imageAssetId  String?     @map("image_asset_id")
+  sortOrder     Int         @default(0) @map("sort_order")
+  isPublished   Boolean     @default(true) @map("is_published")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+
+  hotel         Hotel       @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  imageAsset    MediaAsset? @relation(fields: [imageAssetId], references: [id], onDelete: SetNull)
+
+  @@index([hotelId, sortOrder])
+  @@map("accommodations")
+}
+
+model Amenity {
+  id          String   @id @default(uuid())
+  hotelId     String?  @map("hotel_id")
+  name        String
+  iconClass   String?  @map("icon_class")
+  description String?
+  category    String   @default("general")
+  sortOrder   Int      @default(0) @map("sort_order")
+  isPublished Boolean  @default(true) @map("is_published")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  hotel       Hotel?   @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+
+  @@index([hotelId, sortOrder])
+  @@map("amenities")
+}
+
+model GalleryImage {
+  id           String     @id @default(uuid())
+  hotelId      String?    @map("hotel_id")
+  mediaAssetId String     @map("media_asset_id")
+  title        String
+  caption      String?
+  category     String     @default("general")
+  sortOrder    Int        @default(0) @map("sort_order")
+  isPublished  Boolean    @default(true) @map("is_published")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+
+  hotel        Hotel?     @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  mediaAsset   MediaAsset @relation(fields: [mediaAssetId], references: [id], onDelete: Cascade)
+
+  @@index([hotelId, category, sortOrder])
+  @@map("gallery_images")
+}
+
+model NavigationItem {
+  id          String           @id @default(uuid())
+  location    String           // "header" | "footer"
+  label       String
+  url         String
+  parentId    String?          @map("parent_id")
+  sortOrder   Int              @default(0) @map("sort_order")
+  isPublished Boolean          @default(true) @map("is_published")
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+
+  parent      NavigationItem?  @relation("NavHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children    NavigationItem[] @relation("NavHierarchy")
+
+  @@index([location, sortOrder])
+  @@map("navigation_items")
+}
+
+model Announcement {
+  id             String    @id @default(uuid())
+  title          String
+  badgeText      String?   @map("badge_text")
+  description    String
+  offerValue     String?   @map("offer_value")
+  offerCondition String?   @map("offer_condition")
+  ctaLabel       String?   @map("cta_label")
+  ctaUrl         String?   @map("cta_url")
+  isPublished    Boolean   @default(true) @map("is_published")
+  startsAt       DateTime? @map("starts_at")
+  endsAt         DateTime? @map("ends_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  @@index([isPublished])
+  @@map("announcements")
+}
+
+model SiteSetting {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  value     String
+  group     String   @default("general") // general | contact | social | footer | seo
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([group])
+  @@map("site_settings")
+}
+
+model AuditLog {
+  id           String   @id @default(uuid())
+  adminId      String?  @map("admin_id")
+  action       String
+  resourceType String   @map("resource_type")
+  resourceId   String?  @map("resource_id")
+  changesJson  String?  @map("changes_json")
+  ipAddress    String?  @map("ip_address")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  admin        Admin?   @relation(fields: [adminId], references: [id], onDelete: SetNull)
+
+  @@index([adminId, createdAt])
+  @@index([resourceType, createdAt])
+  @@map("audit_logs")
+}
