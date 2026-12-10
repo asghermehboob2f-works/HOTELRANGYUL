@@ -3537,17 +3537,25 @@ textarea.booking-input {
   }
 }
 
-a:focus:not(:focus-visible),
-button:focus:not(:focus-visible) {
+a:focus,
+a:focus-visible,
+button:focus:not(:focus-visible),
+.header a:focus,
+.header a:focus-visible,
+.logo:focus,
+.logo:focus-visible {
   outline: none;
 }
 
-a:focus-visible,
 button:focus-visible,
 input:focus-visible,
 select:focus-visible {
   outline: 2px solid var(--luxury-gold);
   outline-offset: 2px;
+}
+
+.nav-link:focus-visible {
+  color: var(--luxury-gold);
 }
 
 #leaflet-map {

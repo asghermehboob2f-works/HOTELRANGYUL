@@ -86,7 +86,11 @@ function serveFile(req, res, filePath, statusCode = 200) {
     } else if (filePath.includes(path.join('assets', 'images')) || ext === '.ico') {
         res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     } else if (ext === '.css' || ext === '.js') {
-        res.setHeader('Cache-Control', 'public, max-age=3600');
+        if (process.env.NODE_ENV === 'production') {
+            res.setHeader('Cache-Control', 'public, max-age=3600');
+        } else {
+            res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+        }
     } else {
         res.setHeader('Cache-Control', 'public, max-age=3600');
     }

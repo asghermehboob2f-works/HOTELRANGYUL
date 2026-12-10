@@ -1890,8 +1890,14 @@
     }
 }
 
-.nav-link:focus:not(:focus-visible),
-.nav-cta:focus:not(:focus-visible),
+.header a:focus,
+.header a:focus-visible,
+.logo:focus,
+.logo:focus-visible,
+.nav-link:focus,
+.nav-link:focus-visible,
+.nav-cta:focus,
+.nav-cta:focus-visible,
 button:focus:not(:focus-visible),
 a:focus:not(:focus-visible) {
     outline: none;
@@ -1903,9 +1909,7 @@ a:focus:not(:focus-visible) {
 .contact-btn:focus-visible,
 .back-to-top:focus-visible,
 .booking-input:focus-visible,
-.booking-btn:focus-visible,
-.nav-cta:focus-visible,
-.nav-link:focus-visible {
+.booking-btn:focus-visible {
     outline: 2px solid var(--luxury-gold);
     outline-offset: 2px;
 }
