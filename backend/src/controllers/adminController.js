@@ -463,12 +463,19 @@ async function listMedia(req, res, next) {
 
         const enriched = allItems.map((m) => {
             const usages = [];
+            for (const g of m.galleryImages) {
+                const scope = g.category === 'homepage_card'
+                    ? 'Card Slideshow'
+                    : (g.category === 'property_hero' || g.category === 'homepage_hero' ? 'Hero Slide' : 'Gallery');
+                usages.push(`${scope}: ${g.hotel?.name || 'Homepage'} - ${g.title}`);
+            }
             for (const a of m.accommodations) usages.push(`Room: ${a.hotel?.name || ''} - ${a.name}`);
-            for (const g of m.galleryImages) usages.push(`Gallery: ${g.hotel?.name || 'Homepage'} - ${g.title}`);
             for (const h of hotels) {
                 if (h.mainImageUrl === m.publicUrl) usages.push(`Property Hero: ${h.name}`);
                 if (h.coverImageUrl === m.publicUrl) usages.push(`Property Cover: ${h.name}`);
-                if (h.homepageImageUrl === m.publicUrl) usages.push(`Homepage Card: ${h.name}`);
+                if (h.homepageImageUrl === m.publicUrl && !m.galleryImages.some((g) => g.category === 'homepage_card')) {
+                    usages.push(`Homepage Card: ${h.name}`);
+                }
             }
             return { ...m, usages };
         });
@@ -606,12 +613,52 @@ async function listGallery(req, res, next) {
     }
 }
 
+async function syncHotelHomepageImageFromSlides(hotelId) {
+    if (!hotelId) return;
+    const firstSlide = await prisma.galleryImage.findFirst({
+        where: { hotelId, category: 'homepage_card', isPublished: true },
+        include: { mediaAsset: { select: { publicUrl: true } } },
+        orderBy: { sortOrder: 'asc' }
+    });
+    await prisma.hotel.update({
+        where: { id: hotelId },
+        data: { homepageImageUrl: firstSlide?.mediaAsset?.publicUrl || null }
+    });
+}
+
+async function cleanupAssetIfUnreferenced(asset, adminId, ipAddress) {
+    if (!asset || !asset.publicUrl || !asset.publicUrl.startsWith('/uploads/')) return;
+    const [galRefs, accRefs, hotelRefs] = await Promise.all([
+        prisma.galleryImage.count({ where: { mediaAssetId: asset.id } }),
+        prisma.accommodation.count({ where: { imageAssetId: asset.id } }),
+        prisma.hotel.count({
+            where: {
+                OR: [
+                    { mainImageUrl: asset.publicUrl },
+                    { coverImageUrl: asset.publicUrl },
+                    { homepageImageUrl: asset.publicUrl }
+                ]
+            }
+        })
+    ]);
+    if (galRefs === 0 && accRefs === 0 && hotelRefs === 0) {
+        await mediaService.deleteImage({
+            assetId: asset.id,
+            adminId,
+            ipAddress
+        });
+    }
+}
+
 async function createGalleryItem(req, res, next) {
     try {
         const item = await prisma.galleryImage.create({
             data: req.body,
             include: { mediaAsset: true, hotel: { select: { id: true, name: true } } }
         });
+        if (item.hotelId && item.category === 'homepage_card') {
+            await syncHotelHomepageImageFromSlides(item.hotelId);
+        }
         await recordAuditLog({
             adminId: req.admin.id,
             action: 'GALLERY_IMAGE_CREATED',
@@ -628,11 +675,24 @@ async function createGalleryItem(req, res, next) {
 
 async function updateGalleryItem(req, res, next) {
     try {
+        const previous = await prisma.galleryImage.findUnique({
+            where: { id: req.params.id },
+            include: { mediaAsset: true }
+        });
+        if (!previous) {
+            return next(new AppError(404, 'NOT_FOUND', 'Gallery item not found'));
+        }
         const item = await prisma.galleryImage.update({
             where: { id: req.params.id },
             data: req.body,
             include: { mediaAsset: true }
         });
+        if (item.hotelId && (item.category === 'homepage_card' || previous.category === 'homepage_card')) {
+            await syncHotelHomepageImageFromSlides(item.hotelId);
+        }
+        if (req.body.mediaAssetId && req.body.mediaAssetId !== previous.mediaAssetId) {
+            await cleanupAssetIfUnreferenced(previous.mediaAsset, req.admin.id, req.ip);
+        }
         await recordAuditLog({
             adminId: req.admin.id,
             action: 'GALLERY_IMAGE_UPDATED',
@@ -657,6 +717,14 @@ async function reorderGallery(req, res, next) {
                 })
             )
         );
+        const affectedCardItems = await prisma.galleryImage.findMany({
+            where: { id: { in: req.body.items.map((i) => i.id) }, category: 'homepage_card' },
+            select: { hotelId: true }
+        });
+        const uniqueHotelIds = [...new Set(affectedCardItems.map((i) => i.hotelId).filter(Boolean))];
+        for (const hId of uniqueHotelIds) {
+            await syncHotelHomepageImageFromSlides(hId);
+        }
         await recordAuditLog({
             adminId: req.admin.id,
             action: 'GALLERY_REORDERED',
@@ -681,6 +749,9 @@ async function deleteGalleryItem(req, res, next) {
         }
 
         await prisma.galleryImage.delete({ where: { id: req.params.id } });
+        if (existing.hotelId && existing.category === 'homepage_card') {
+            await syncHotelHomepageImageFromSlides(existing.hotelId);
+        }
         await recordAuditLog({
             adminId: req.admin.id,
             action: 'GALLERY_IMAGE_DELETED',
@@ -689,20 +760,7 @@ async function deleteGalleryItem(req, res, next) {
             ipAddress: req.ip
         });
 
-        // Auto-clean uploaded media asset if no longer referenced anywhere
-        if (existing.mediaAsset && existing.mediaAsset.publicUrl.startsWith('/uploads/')) {
-            const [galRefs, accRefs] = await Promise.all([
-                prisma.galleryImage.count({ where: { mediaAssetId: existing.mediaAssetId } }),
-                prisma.accommodation.count({ where: { imageAssetId: existing.mediaAssetId } })
-            ]);
-            if (galRefs === 0 && accRefs === 0) {
-                await mediaService.deleteImage({
-                    assetId: existing.mediaAssetId,
-                    adminId: req.admin.id,
-                    ipAddress: req.ip
-                });
-            }
-        }
+        await cleanupAssetIfUnreferenced(existing.mediaAsset, req.admin.id, req.ip);
 
         return sendSuccess(res, { deleted: true });
     } catch (err) {

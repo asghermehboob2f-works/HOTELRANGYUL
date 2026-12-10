@@ -59,7 +59,8 @@ export async function renderPropertiesList(tabContent, _showToast, onOpenPropert
 export async function renderPropertyDetail(hotelId, tabContent, showToast, onBack, initialSub = 'overview') {
     const { hotel } = await apiRequest(`/admin/hotels/${hotelId}`);
     const heroSlides = hotel.galleryImages.filter((g) => g.category === 'property_hero');
-    const galleryPhotos = hotel.galleryImages.filter((g) => g.category !== 'property_hero');
+    const cardSlides = hotel.galleryImages.filter((g) => g.category === 'homepage_card');
+    const galleryPhotos = hotel.galleryImages.filter((g) => g.category !== 'property_hero' && g.category !== 'homepage_card');
 
     let activeSub = initialSub;
     let dirty = false;
@@ -88,6 +89,7 @@ export async function renderPropertyDetail(hotelId, tabContent, showToast, onBac
             <button class="subtab-btn ${activeSub === 'overview' ? 'active' : ''}" data-sub="overview">Overview</button>
             <button class="subtab-btn ${activeSub === 'info' ? 'active' : ''}" data-sub="info">Property Information</button>
             <button class="subtab-btn ${activeSub === 'hero' ? 'active' : ''}" data-sub="hero">Hero Section (${heroSlides.length})</button>
+            <button class="subtab-btn ${activeSub === 'card_slides' ? 'active' : ''}" data-sub="card_slides">Card Slideshow (${cardSlides.length})</button>
             <button class="subtab-btn ${activeSub === 'rooms' ? 'active' : ''}" data-sub="rooms">Rooms &amp; Rates (${hotel.accommodations.length})</button>
             <button class="subtab-btn ${activeSub === 'cover' ? 'active' : ''}" data-sub="cover">Cover Photograph</button>
             <button class="subtab-btn ${activeSub === 'gallery' ? 'active' : ''}" data-sub="gallery">Photo Gallery (${galleryPhotos.length})</button>
@@ -126,6 +128,7 @@ export async function renderPropertyDetail(hotelId, tabContent, showToast, onBac
         if (sub === 'overview') renderOverviewTab();
         else if (sub === 'info') renderInfoTab();
         else if (sub === 'hero') renderHeroTab();
+        else if (sub === 'card_slides') renderCardSlidesTab();
         else if (sub === 'rooms') renderRoomsTab();
         else if (sub === 'cover') renderCoverTab();
         else if (sub === 'gallery') renderGalleryTab();
@@ -142,6 +145,7 @@ export async function renderPropertyDetail(hotelId, tabContent, showToast, onBac
         subContent.innerHTML = `
             <div class="grid-cards">
                 <div class="card stat-card"><div class="stat-value">${hotel.accommodations.length}</div><div class="stat-label">Rooms / Cottages</div></div>
+                <div class="card stat-card"><div class="stat-value">${cardSlides.length}</div><div class="stat-label">Card Slideshow Photos</div></div>
                 <div class="card stat-card"><div class="stat-value">${galleryPhotos.length}</div><div class="stat-label">Gallery Photos</div></div>
                 <div class="card stat-card"><div class="stat-value" style="font-size:1.1rem;">${esc(hotel.phone)}</div><div class="stat-label">Primary Phone</div></div>
                 <div class="card stat-card"><div class="stat-value" style="font-size:1rem;">${esc(new Date(hotel.updatedAt).toLocaleDateString())}</div><div class="stat-label">Last Updated</div></div>
@@ -158,6 +162,7 @@ export async function renderPropertyDetail(hotelId, tabContent, showToast, onBac
                     <div style="display:flex;gap:8px;flex-wrap:wrap;">
                         <button class="btn btn-primary btn-sm quick-jump-btn" data-jump="info">Edit Property Info</button>
                         <button class="btn btn-ghost btn-sm quick-jump-btn" data-jump="hero">Manage Hero Section</button>
+                        <button class="btn btn-ghost btn-sm quick-jump-btn" data-jump="card_slides">Card Slideshow (${cardSlides.length})</button>
                         <button class="btn btn-ghost btn-sm quick-jump-btn" data-jump="rooms">Edit Rooms &amp; Rates</button>
                         <button class="btn btn-ghost btn-sm quick-jump-btn" data-jump="cover">Change Cover Photo</button>
                         <button class="btn btn-ghost btn-sm quick-jump-btn" data-jump="gallery">Manage Photo Gallery</button>
@@ -490,6 +495,245 @@ export async function renderPropertyDetail(hotelId, tabContent, showToast, onBac
         });
     }
 
+    // 3b. HOMEPAGE CARD SLIDESHOW (3-4+ ROTATING PHOTOS PER PROPERTY)
+    function renderCardSlidesTab() {
+        const slotCount = Math.max(4, cardSlides.length);
+        const slotCardsHtml = Array.from({ length: slotCount }, (_, idx) => {
+            const slide = cardSlides[idx];
+            if (!slide) {
+                return `
+                    <div class="slide-slot-empty">
+                        <span class="badge badge-muted">Photo Slot ${idx + 1}</span>
+                        <strong style="font-size:0.95rem;">Empty Slide Slot</strong>
+                        <small style="color:var(--muted);">Add a photo here so the ${esc(hotel.name)} homepage card cycles 3–4 images smoothly.</small>
+                        <button type="button" class="btn btn-primary btn-sm upload-card-slot-btn" data-slot="${idx + 1}">+ Upload Slot ${idx + 1} Photo</button>
+                    </div>
+                `;
+            }
+
+            const isLead = cardSlides.findIndex((s) => s.isPublished) === idx;
+            return `
+                <div class="slide-slot-card">
+                    <img class="slide-slot-thumb" src="${esc(slide.mediaAsset?.publicUrl)}" alt="${esc(slide.title)}">
+                    <div class="slide-slot-body">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                            <span class="badge ${isLead ? 'badge-warn' : (slide.isPublished ? 'badge-ok' : 'badge-muted')}">
+                                ${isLead ? `Slide ${idx + 1} · Lead` : `Slide ${idx + 1} · ${slide.isPublished ? 'Active' : 'Hidden'}`}
+                            </span>
+                            <div style="display:flex;gap:4px;">
+                                <button type="button" class="btn btn-ghost btn-sm move-cs-btn" data-idx="${idx}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} title="Move Left / Up">&larr;</button>
+                                <button type="button" class="btn btn-ghost btn-sm move-cs-btn" data-idx="${idx}" data-dir="1" ${idx === cardSlides.length - 1 ? 'disabled' : ''} title="Move Right / Down">&rarr;</button>
+                            </div>
+                        </div>
+                        <div style="display:flex;gap:6px;align-items:center;">
+                            <input class="cs-title-input" data-id="${esc(slide.id)}" value="${esc(slide.title)}" placeholder="Slide label" style="flex:1;min-width:0;background:var(--surface);border:1px solid var(--border);color:var(--text);padding:5px 8px;border-radius:6px;font-size:0.84rem;">
+                            <button type="button" class="btn btn-ghost btn-sm save-cs-title-btn" data-id="${esc(slide.id)}">Save</button>
+                        </div>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;">
+                            <button type="button" class="btn btn-ghost btn-sm replace-cs-btn" data-id="${esc(slide.id)}" data-title="${esc(slide.title)}">Replace</button>
+                            <button type="button" class="btn btn-ghost btn-sm toggle-cs-btn" data-id="${esc(slide.id)}" data-pub="${!slide.isPublished}">${slide.isPublished ? 'Hide' : 'Show'}</button>
+                            <button type="button" class="btn btn-danger btn-sm del-cs-btn" data-id="${esc(slide.id)}">Delete</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        subContent.innerHTML = `
+            <div class="card">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+                    <div>
+                        <h4 style="margin-bottom:4px;">Homepage Property Card Slideshow (${cardSlides.length} Active / 3–4 Recommended)</h4>
+                        <p style="font-size:0.85rem;color:var(--muted);">
+                            Controls the rotating slideshow on the <strong>Our Properties</strong> card for <strong>${esc(hotel.name)}</strong> on the homepage (<code>/</code>). Every upload, replace, reorder, or delete updates the live website automatically.
+                        </p>
+                    </div>
+                    <a href="/#properties" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Preview Homepage Cards</a>
+                </div>
+                <input type="file" id="csSlotUploadInput" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" class="hidden">
+                <input type="file" id="csReplaceInput" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" class="hidden">
+                <div class="slide-slots-grid">
+                    ${slotCardsHtml}
+                </div>
+            </div>
+
+            <div class="card">
+                <h4 style="margin-bottom:10px;">Batch Upload Homepage Card Slideshow Photos</h4>
+                <form id="addCardSlidesForm" class="stack-form">
+                    <div class="form-row">
+                        <div class="field"><label>Select Photo(s) (JPEG, PNG, WebP — Select 1 to 4 files)</label><input type="file" id="addCsFiles" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple required></div>
+                        <div class="field"><label>Slide Title Prefix</label><input id="addCsTitle" value="Card Slide" required placeholder="e.g. Exterior, Room, View"></div>
+                    </div>
+                    <div><button class="btn btn-primary btn-sm" type="submit">Upload Photo(s) to Card Slideshow</button></div>
+                </form>
+            </div>
+        `;
+
+        const slotInput = document.getElementById('csSlotUploadInput');
+        let pendingSlotNumber = 1;
+        subContent.querySelectorAll('.upload-card-slot-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                pendingSlotNumber = Number(btn.dataset.slot) || cardSlides.length + 1;
+                slotInput.value = '';
+                slotInput.click();
+            });
+        });
+
+        slotInput.addEventListener('change', async () => {
+            const file = slotInput.files[0];
+            if (!file) return;
+            try {
+                const asset = await uploadContextualImage(file, {
+                    hotelId: hotel.id,
+                    role: 'homepage_card',
+                    altText: `${hotel.name} Card Slide ${pendingSlotNumber}`
+                });
+                await apiRequest('/admin/gallery', {
+                    method: 'POST',
+                    body: {
+                        hotelId: hotel.id,
+                        mediaAssetId: asset.id,
+                        title: `Card Slide ${pendingSlotNumber}`,
+                        category: 'homepage_card',
+                        sortOrder: cardSlides.length + 1,
+                        isPublished: true
+                    }
+                });
+                showToast(`Uploaded Slot ${pendingSlotNumber} photo & synced homepage slideshow`);
+                renderPropertyDetail(hotelId, tabContent, showToast, onBack, 'card_slides');
+            } catch (err) {
+                showToast(err.message, true);
+            }
+        });
+
+        const replaceInput = document.getElementById('csReplaceInput');
+        let replaceTarget = null;
+        subContent.querySelectorAll('.replace-cs-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                replaceTarget = { id: btn.dataset.id, title: btn.dataset.title };
+                replaceInput.value = '';
+                replaceInput.click();
+            });
+        });
+
+        replaceInput.addEventListener('change', async () => {
+            const file = replaceInput.files[0];
+            if (!file || !replaceTarget) return;
+            try {
+                const asset = await uploadContextualImage(file, {
+                    hotelId: hotel.id,
+                    role: 'homepage_card',
+                    altText: `${hotel.name} - ${replaceTarget.title}`
+                });
+                await apiRequest(`/admin/gallery/${replaceTarget.id}`, {
+                    method: 'PATCH',
+                    body: { mediaAssetId: asset.id }
+                });
+                showToast('Card slide replaced & previous unused upload cleaned');
+                renderPropertyDetail(hotelId, tabContent, showToast, onBack, 'card_slides');
+            } catch (err) {
+                showToast(err.message, true);
+            }
+        });
+
+        subContent.querySelectorAll('.save-cs-title-btn').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                const inp = subContent.querySelector(`.cs-title-input[data-id="${btn.dataset.id}"]`);
+                if (!inp) return;
+                try {
+                    await apiRequest(`/admin/gallery/${btn.dataset.id}`, {
+                        method: 'PATCH',
+                        body: { title: inp.value.trim() || 'Card Slide' }
+                    });
+                    showToast('Slide label saved');
+                } catch (err) {
+                    showToast(err.message, true);
+                }
+            });
+        });
+
+        subContent.querySelectorAll('.move-cs-btn').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                const idx = Number(btn.dataset.idx);
+                const target = idx + Number(btn.dataset.dir);
+                const list = [...cardSlides];
+                [list[idx], list[target]] = [list[target], list[idx]];
+                try {
+                    await apiRequest('/admin/gallery/reorder', {
+                        method: 'PATCH',
+                        body: { items: list.map((it, i) => ({ id: it.id, sortOrder: i + 1 })) }
+                    });
+                    showToast('Card slide order updated');
+                    renderPropertyDetail(hotelId, tabContent, showToast, onBack, 'card_slides');
+                } catch (err) {
+                    showToast(err.message, true);
+                }
+            });
+        });
+
+        subContent.querySelectorAll('.toggle-cs-btn').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                try {
+                    await apiRequest(`/admin/gallery/${btn.dataset.id}`, {
+                        method: 'PATCH',
+                        body: { isPublished: btn.dataset.pub === 'true' }
+                    });
+                    showToast('Card slide visibility updated');
+                    renderPropertyDetail(hotelId, tabContent, showToast, onBack, 'card_slides');
+                } catch (err) {
+                    showToast(err.message, true);
+                }
+            });
+        });
+
+        subContent.querySelectorAll('.del-cs-btn').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                if (!confirm('Delete this card slideshow photo? Unused uploaded files will also be removed from disk.')) return;
+                try {
+                    await apiRequest(`/admin/gallery/${btn.dataset.id}`, { method: 'DELETE' });
+                    showToast('Card slideshow photo deleted');
+                    renderPropertyDetail(hotelId, tabContent, showToast, onBack, 'card_slides');
+                } catch (err) {
+                    showToast(err.message, true);
+                }
+            });
+        });
+
+        document.getElementById('addCardSlidesForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const files = [...document.getElementById('addCsFiles').files];
+            if (!files.length) return;
+            const titleBase = document.getElementById('addCsTitle').value.trim() || 'Card Slide';
+            try {
+                let order = cardSlides.length + 1;
+                for (let i = 0; i < files.length; i++) {
+                    const num = order++;
+                    const title = `${titleBase} ${num}`;
+                    const asset = await uploadContextualImage(files[i], {
+                        hotelId: hotel.id,
+                        role: 'homepage_card',
+                        altText: `${hotel.name} - ${title}`
+                    });
+                    await apiRequest('/admin/gallery', {
+                        method: 'POST',
+                        body: {
+                            hotelId: hotel.id,
+                            mediaAssetId: asset.id,
+                            title,
+                            category: 'homepage_card',
+                            sortOrder: num,
+                            isPublished: true
+                        }
+                    });
+                }
+                showToast(`Added ${files.length} card slideshow photo(s)`);
+                renderPropertyDetail(hotelId, tabContent, showToast, onBack, 'card_slides');
+            } catch (err) {
+                showToast(err.message, true);
+            }
+        });
+    }
+
     // 4. ROOMS & RATES (WITH COMPLETE EDIT MODAL/PANEL)
     function renderRoomsTab() {
         subContent.innerHTML = `
@@ -657,6 +901,7 @@ export async function renderPropertyDetail(hotelId, tabContent, showToast, onBac
 
     // 5. COVER PHOTOGRAPH
     function renderCoverTab() {
+        const leadCardUrl = cardSlides.find((s) => s.isPublished)?.mediaAsset?.publicUrl || hotel.homepageImageUrl;
         subContent.innerHTML = `
             <div class="form-row">
                 <div class="card">
@@ -677,23 +922,23 @@ export async function renderPropertyDetail(hotelId, tabContent, showToast, onBac
                 </div>
 
                 <div class="card">
-                    <h4 style="margin-bottom:6px;">Property Card Photograph</h4>
+                    <h4 style="margin-bottom:6px;">Homepage Card Slideshow (${cardSlides.length} Photos)</h4>
                     <p style="font-size:0.84rem;color:var(--muted);margin-bottom:12px;">
-                        Card thumbnail for ${esc(hotel.name)}.
+                        Homepage property cards now support 3–4 rotating slideshow photos managed in the Card Slideshow tab.
                     </p>
-                    ${hotel.homepageImageUrl
-                        ? `<img src="${esc(hotel.homepageImageUrl)}" alt="${esc(hotel.name)} Card" style="width:100%;height:220px;object-fit:cover;border-radius:8px;border:1px solid var(--border);margin-bottom:12px;">`
-                        : `<div style="width:100%;height:220px;display:flex;align-items:center;justify-content:center;background:var(--bg);border-radius:8px;border:1px dashed var(--border);color:var(--muted);margin-bottom:12px;">No Card Photograph Uploaded Yet</div>`}
-                    <form id="homeCardPhotoForm" class="stack-form">
-                        <input type="file" id="homeCardPhotoFile" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" required>
-                        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                            <button class="btn btn-primary btn-sm" type="submit">${hotel.homepageImageUrl ? 'Replace Card Photo' : 'Upload Card Photo'}</button>
-                            ${hotel.homepageImageUrl ? '<button class="btn btn-danger btn-sm" type="button" id="removeHomeCardBtn">Remove Card Photo</button>' : ''}
-                        </div>
-                    </form>
+                    ${leadCardUrl
+                        ? `<img src="${esc(leadCardUrl)}" alt="${esc(hotel.name)} Lead Card Slide" style="width:100%;height:220px;object-fit:cover;border-radius:8px;border:1px solid var(--border);margin-bottom:12px;">`
+                        : `<div style="width:100%;height:220px;display:flex;align-items:center;justify-content:center;background:var(--bg);border-radius:8px;border:1px dashed var(--border);color:var(--muted);margin-bottom:12px;">No Card Slideshow Photos Uploaded Yet</div>`}
+                    <div>
+                        <button type="button" class="btn btn-primary btn-sm" id="jumpToCardSlidesBtn">Manage 3–4 Card Slideshow Photos &rarr;</button>
+                    </div>
                 </div>
             </div>
         `;
+
+        document.getElementById('jumpToCardSlidesBtn')?.addEventListener('click', () => {
+            switchSub('card_slides');
+        });
 
         document.getElementById('coverPhotoForm').addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -713,27 +958,6 @@ export async function renderPropertyDetail(hotelId, tabContent, showToast, onBac
             if (!confirm('Remove the cover photograph from this property?')) return;
             await apiRequest(`/admin/hotels/${hotel.id}`, { method: 'PATCH', body: { coverImageUrl: null } });
             showToast('Cover photograph removed');
-            renderPropertyDetail(hotelId, tabContent, showToast, onBack, 'cover');
-        });
-
-        document.getElementById('homeCardPhotoForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const file = document.getElementById('homeCardPhotoFile').files[0];
-            if (!file) return;
-            try {
-                const asset = await uploadContextualImage(file, { hotelId: hotel.id, role: 'homepage_card', altText: `${hotel.name} Card` });
-                await apiRequest(`/admin/hotels/${hotel.id}`, { method: 'PATCH', body: { homepageImageUrl: asset.publicUrl } });
-                showToast('Card photograph updated & live');
-                renderPropertyDetail(hotelId, tabContent, showToast, onBack, 'cover');
-            } catch (err) {
-                showToast(err.message, true);
-            }
-        });
-
-        document.getElementById('removeHomeCardBtn')?.addEventListener('click', async () => {
-            if (!confirm('Remove the card photograph from this property?')) return;
-            await apiRequest(`/admin/hotels/${hotel.id}`, { method: 'PATCH', body: { homepageImageUrl: null } });
-            showToast('Card photograph removed');
             renderPropertyDetail(hotelId, tabContent, showToast, onBack, 'cover');
         });
     }

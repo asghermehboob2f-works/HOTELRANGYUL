@@ -206,6 +206,46 @@ th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: u
 .toast.error { background: var(--danger); }
 
 .thumb { width: 72px; height: 50px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); }
+.slide-slots-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+    gap: 16px;
+}
+.slide-slot-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+.slide-slot-empty {
+    background: rgba(15, 20, 28, 0.55);
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    min-height: 290px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 10px;
+}
+.slide-slot-thumb {
+    width: 100%;
+    height: 165px;
+    object-fit: cover;
+    border-bottom: 1px solid var(--border);
+    display: block;
+}
+.slide-slot-body {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+}
 .mobile-only { display: none; }
 
 @media (max-width: 860px) {

@@ -25,7 +25,9 @@ test('processAndSaveImage, replaceImage, and cleanupUnusedAndOrphanedMedia manag
     const origFindMany = prisma.mediaAsset.findMany;
     const origDelete = prisma.mediaAsset.delete;
     const origAuditCreate = prisma.auditLog.create;
+    const origHotelFindMany = prisma.hotel.findMany;
 
+    prisma.hotel.findMany = async () => [];
     prisma.auditLog.create = async () => ({});
     prisma.mediaAsset.create = async ({ data }) => {
         const rec = { id: '11111111-1111-4111-8111-111111111111', ...data };
@@ -89,5 +91,6 @@ test('processAndSaveImage, replaceImage, and cleanupUnusedAndOrphanedMedia manag
         prisma.mediaAsset.findMany = origFindMany;
         prisma.mediaAsset.delete = origDelete;
         prisma.auditLog.create = origAuditCreate;
+        prisma.hotel.findMany = origHotelFindMany;
     }
 });

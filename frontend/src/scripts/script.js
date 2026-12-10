@@ -464,17 +464,23 @@ function initPropertyCards() {
     });
 }
 
-function initPropertySlider(propertyCard, cardIndex) {
+function initPropertySlider(propertyCard) {
+    if (!propertyCard) return;
+    if (typeof propertyCard._sliderCleanup === 'function') {
+        propertyCard._sliderCleanup();
+    }
+
     const slider = propertyCard.querySelector('.property-slider');
     const slides = propertyCard.querySelectorAll('.property-slide');
-    
+
     if (!slider || slides.length === 0) return;
-    
+
     let currentSlide = 0;
     let slideInterval = null;
     const slideDuration = 5000;
-    
+
     slides.forEach((slide, index) => {
+        slide.style.transition = 'opacity 0.8s ease-in-out';
         if (index === 0) {
             slide.classList.add('active');
             slide.style.opacity = '1';
@@ -483,53 +489,53 @@ function initPropertySlider(propertyCard, cardIndex) {
             slide.style.opacity = '0';
         }
     });
-    
+
     function showSlide(index) {
-        slides.forEach(slide => {
+        slides.forEach((slide) => {
             slide.classList.remove('active');
             slide.style.opacity = '0';
-            slide.style.transition = 'opacity 0.8s ease-in-out';
         });
-        
+
         if (slides[index]) {
             slides[index].classList.add('active');
             slides[index].style.opacity = '1';
             currentSlide = index;
         }
     }
-    
+
     function nextSlide() {
-        let nextIndex = (currentSlide + 1) % slides.length;
+        const nextIndex = (currentSlide + 1) % slides.length;
         showSlide(nextIndex);
     }
-    
+
     function startSlider() {
         if (slides.length > 1) {
             if (slideInterval) clearInterval(slideInterval);
             slideInterval = setInterval(nextSlide, slideDuration);
         }
     }
-    
+
     function stopSlider() {
         if (slideInterval) {
             clearInterval(slideInterval);
             slideInterval = null;
         }
     }
-    
+
     if (slides.length > 1) {
         startSlider();
-        
         propertyCard.addEventListener('mouseenter', stopSlider);
         propertyCard.addEventListener('mouseleave', startSlider);
     }
-    
-    setTimeout(() => {
-        if (slides[0]) {
-            slides[0].style.opacity = '1';
-        }
-    }, 100);
+
+    propertyCard._sliderCleanup = () => {
+        stopSlider();
+        propertyCard.removeEventListener('mouseenter', stopSlider);
+        propertyCard.removeEventListener('mouseleave', startSlider);
+    };
 }
+
+window.initPropertySlider = initPropertySlider;
 
 function initContactCards() {
     const contactItems = document.querySelectorAll('.contact-item');
@@ -612,8 +618,8 @@ function initLeafletMap() {
             name: 'Hotel Rangyul',
             lat: 34.543849694979336,
             lng: 76.14157919476445,
-            description: 'Baroo, Kargil — Flagship town hotel with mountain views',
-            mapsUrl: 'https://maps.app.goo.gl/FqzzGQ9WNFZTBAbDA'
+            description: 'Srinagar–Ladakh Road, Baroo, Kargil',
+            mapsUrl: 'https://maps.google.com/?cid=16686757320064643956&g_mp=CiVnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLkdldFBsYWNlEAMYASAF'
         },
         {
             id: 'rangyul-resort',
@@ -621,8 +627,8 @@ function initLeafletMap() {
             name: 'Rangyul Resort',
             lat: 34.53255446351925,
             lng: 76.16883459375603,
-            description: 'Khurba Thang, Kargil — Scenic garden cottage retreat',
-            mapsUrl: 'https://maps.app.goo.gl/vS6czu7U5gUQuNMn9'
+            description: 'Khurba Thang, Kargil',
+            mapsUrl: 'https://maps.google.com/?cid=2884667034322721300&g_mp=CiVnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLkdldFBsYWNlEAMYASAF'
         },
         {
             id: 'galaxy-hotel',
@@ -630,8 +636,8 @@ function initLeafletMap() {
             name: 'Galaxy Hotel',
             lat: 34.54163671874515,
             lng: 76.13960730483689,
-            description: 'Main Market, Kargil Center — Convenient central stay',
-            mapsUrl: 'https://maps.app.goo.gl/KaemYjjRoR6yQkBu8'
+            description: 'Main Market, Kargil Center',
+            mapsUrl: 'https://maps.google.com/?cid=14881670350111774285&g_mp=CiVnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLkdldFBsYWNlEAMYASAF'
         },
         {
             id: 'sky-line-hotel-kargil',
@@ -639,8 +645,8 @@ function initLeafletMap() {
             name: 'Sky Line Hotel Kargil',
             lat: 34.5510951919197,
             lng: 76.15254567978495,
-            description: 'Near TV Station, Tumail Colony — Quiet town stay',
-            mapsUrl: 'https://maps.app.goo.gl/jNuRZu76TdcdD5ma7'
+            description: 'Near TV Station, Tumail Colony',
+            mapsUrl: 'https://maps.google.com/?cid=14056698052148828967&g_mp=CiVnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLkdldFBsYWNlEAMYASAF'
         },
         {
             id: 'zara-guest-house',
@@ -648,8 +654,8 @@ function initLeafletMap() {
             name: 'Zara Guest House',
             lat: 34.52498774821754,
             lng: 76.13461193353072,
-            description: 'Titi Chumik / Khurba Thang — Family-run guest house',
-            mapsUrl: 'https://maps.app.goo.gl/tYctwTGkFFN2DmPH6'
+            description: 'Titi Chumik / Khurba Thang, Kargil',
+            mapsUrl: 'https://maps.google.com/?cid=18015860388031794451&g_mp=CiVnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLkdldFBsYWNlEAMYASAF'
         }
     ];
     
@@ -675,6 +681,21 @@ function initLeafletMap() {
         });
     }
 
+    function buildPopupContent(property) {
+        const cardEl = document.querySelector(`.map-property-card[data-location="${property.id}"]`);
+        const liveMapsUrl = cardEl?.getAttribute('data-maps-url') || property.mapsUrl;
+        return `
+            <div class="map-marker-popup">
+                <h3>${property.name}</h3>
+                <p>${property.description}</p>
+                <div class="map-popup-actions">
+                    <a href="${property.id}" class="popup-details-btn">View Details <i class="fas fa-arrow-right"></i></a>
+                    <a href="${liveMapsUrl}" target="_blank" rel="noopener" class="popup-map-link">Directions <i class="fas fa-map-marked-alt"></i></a>
+                </div>
+            </div>
+        `;
+    }
+
     function setActiveProperty(id) {
         document.querySelectorAll('.map-property-card').forEach((c) => {
             c.classList.toggle('active', c.getAttribute('data-location') === id);
@@ -688,6 +709,9 @@ function initLeafletMap() {
         const cardEl = document.querySelector(`.map-property-card[data-location="${property.id}"]`);
         const lat = cardEl ? parseFloat(cardEl.getAttribute('data-lat')) || property.lat : property.lat;
         const lng = cardEl ? parseFloat(cardEl.getAttribute('data-lng')) || property.lng : property.lng;
+        if (cardEl && cardEl.getAttribute('data-maps-url')) {
+            property.mapsUrl = cardEl.getAttribute('data-maps-url');
+        }
         property.lat = lat;
         property.lng = lng;
 
@@ -696,19 +720,8 @@ function initLeafletMap() {
             title: property.name
         }).addTo(map);
         
-        const popupContent = `
-            <div class="map-marker-popup">
-                <h3>${property.name}</h3>
-                <p>${property.description}</p>
-                <div class="map-popup-actions">
-                    <a href="${property.id}">View Details <i class="fas fa-arrow-right"></i></a>
-                    <a href="${property.mapsUrl}" target="_blank" rel="noopener" class="popup-map-link">Directions <i class="fas fa-external-link-alt"></i></a>
-                </div>
-            </div>
-        `;
-        
-        marker.bindPopup(popupContent, {
-            maxWidth: 270,
+        marker.bindPopup(() => buildPopupContent(property), {
+            maxWidth: 280,
             className: 'custom-popup'
         });
 
@@ -727,6 +740,7 @@ function initLeafletMap() {
     const allBounds = L.latLngBounds(properties.map((p) => [p.lat, p.lng]));
     map.fitBounds(allBounds, { padding: [50, 50], maxZoom: 14 });
     
+    let openPopupTimer = null;
     const propertyCards = document.querySelectorAll('.map-property-card');
     propertyCards.forEach((card) => {
         card.addEventListener('click', function() {
@@ -737,10 +751,12 @@ function initLeafletMap() {
             setActiveProperty(location);
             const markerData = markers.find((m) => m.property.id === location);
             if (markerData) {
+                if (openPopupTimer) clearTimeout(openPopupTimer);
+                map.closePopup();
                 const targetLat = Number.isNaN(lat) ? markerData.property.lat : lat;
                 const targetLng = Number.isNaN(lng) ? markerData.property.lng : lng;
                 map.flyTo([targetLat, targetLng], 16, { duration: 0.7 });
-                setTimeout(() => {
+                openPopupTimer = setTimeout(() => {
                     markerData.marker.openPopup();
                 }, 400);
             }

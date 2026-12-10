@@ -200,5 +200,88 @@ test('End-to-end CMS workflow: contact submission, admin auth, property edit + r
         .delete(`/api/v1/admin/media/${zaraAdminUpload.body.data.id}`)
         .set('X-CSRF-Token', csrf);
 
+    // 9. Homepage Card Slideshow lifecycle: upload, attach, reorder, replace (auto-cleanup), bootstrap check, delete
+    const zaraId = zaraPublic.body.data.id;
+    const initialZaraBoot = await request(app).get('/api/v1/public/bootstrap/index');
+    const initialZaraSlides = initialZaraBoot.body.data.hotels.find((h) => h.id === zaraId).galleryImages.filter((g) => g.category === 'homepage_card');
+
+    const csUploadA = await agent
+        .post('/api/v1/admin/media/upload')
+        .set('X-CSRF-Token', csrf)
+        .field('hotelId', zaraId)
+        .field('role', 'homepage_card')
+        .attach('image', TINY_PNG, 'card-slide-a.png');
+    assert.equal(csUploadA.status, 201);
+
+    const csUploadB = await agent
+        .post('/api/v1/admin/media/upload')
+        .set('X-CSRF-Token', csrf)
+        .field('hotelId', zaraId)
+        .field('role', 'homepage_card')
+        .attach('image', TINY_PNG, 'card-slide-b.png');
+    assert.equal(csUploadB.status, 201);
+
+    const csGalA = await agent
+        .post('/api/v1/admin/gallery')
+        .set('X-CSRF-Token', csrf)
+        .send({
+            hotelId: zaraId,
+            mediaAssetId: csUploadA.body.data.id,
+            title: 'E2E Card Slide A',
+            category: 'homepage_card',
+            sortOrder: 98,
+            isPublished: true
+        });
+    assert.equal(csGalA.status, 201);
+
+    const csGalB = await agent
+        .post('/api/v1/admin/gallery')
+        .set('X-CSRF-Token', csrf)
+        .send({
+            hotelId: zaraId,
+            mediaAssetId: csUploadB.body.data.id,
+            title: 'E2E Card Slide B',
+            category: 'homepage_card',
+            sortOrder: 99,
+            isPublished: true
+        });
+    assert.equal(csGalB.status, 201);
+
+    // Replace Slide A's photo and verify old file is automatically cleaned up
+    const csUploadA2 = await agent
+        .post('/api/v1/admin/media/upload')
+        .set('X-CSRF-Token', csrf)
+        .field('hotelId', zaraId)
+        .field('role', 'homepage_card')
+        .attach('image', TINY_PNG, 'card-slide-a2.png');
+    assert.equal(csUploadA2.status, 201);
+
+    const replaceSlideRes = await agent
+        .patch(`/api/v1/admin/gallery/${csGalA.body.data.id}`)
+        .set('X-CSRF-Token', csrf)
+        .send({ mediaAssetId: csUploadA2.body.data.id });
+    assert.equal(replaceSlideRes.status, 200);
+    assert.equal(fs.existsSync(csUploadA.body.data.storagePath), false, 'Replaced slide asset must be auto-cleaned');
+
+    // Public bootstrap exposes the homepage_card slides in order
+    const csBootRes = await request(app).get('/api/v1/public/bootstrap/index');
+    const csZaraSlides = csBootRes.body.data.hotels.find((h) => h.id === zaraId).galleryImages.filter((g) => g.category === 'homepage_card');
+    assert.ok(csZaraSlides.some((s) => s.id === csGalA.body.data.id && s.mediaAsset.publicUrl === csUploadA2.body.data.publicUrl));
+    assert.ok(csZaraSlides.some((s) => s.id === csGalB.body.data.id));
+
+    // Delete test slides and verify cleanup + preservation of original lead slide
+    const delA = await agent.delete(`/api/v1/admin/gallery/${csGalA.body.data.id}`).set('X-CSRF-Token', csrf);
+    assert.equal(delA.status, 200);
+    const delB = await agent.delete(`/api/v1/admin/gallery/${csGalB.body.data.id}`).set('X-CSRF-Token', csrf);
+    assert.equal(delB.status, 200);
+    assert.equal(fs.existsSync(csUploadA2.body.data.storagePath), false);
+    assert.equal(fs.existsSync(csUploadB.body.data.storagePath), false);
+
+    if (initialZaraSlides.length > 0) {
+        const afterDelBoot = await request(app).get('/api/v1/public/bootstrap/index');
+        const zaraAfter = afterDelBoot.body.data.hotels.find((h) => h.id === zaraId);
+        assert.equal(zaraAfter.homepageImageUrl, initialZaraSlides[0].mediaAsset.publicUrl);
+    }
+
     await prisma.$disconnect();
 });

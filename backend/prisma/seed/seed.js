@@ -121,8 +121,8 @@ const HOTELS = [
         websiteUrl: 'https://rangyulhotels.in/hotel-rangyul',
         instagramUrl: 'https://instagram.com/rangyulhotels',
         facebookUrl: 'https://www.facebook.com/profile.php?id=100063778661678',
-        mapsUrl: 'https://maps.google.com/?q=34.5539,76.1349',
-        directionsUrl: 'https://www.google.com/maps/dir/?api=1&destination=34.5539,76.1349',
+        mapsUrl: 'https://maps.google.com/?cid=16686757320064643956&g_mp=CiVnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLkdldFBsYWNlEAMYASAF',
+        directionsUrl: 'https://maps.google.com/?cid=16686757320064643956&g_mp=CiVnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLkdldFBsYWNlEAMYASAF',
         latitude: 34.543849694979336,
         longitude: 76.14157919476445,
         mainImageUrl: '/assets/images/hotel/hero-bg.jpg',
@@ -145,8 +145,8 @@ const HOTELS = [
         websiteUrl: 'https://rangyulhotels.in/rangyul-resort',
         instagramUrl: 'https://instagram.com/rangyulhotels',
         facebookUrl: 'https://www.facebook.com/profile.php?id=100063778661678',
-        mapsUrl: 'https://maps.google.com/?q=34.5100,76.1150',
-        directionsUrl: 'https://www.google.com/maps/dir/?api=1&destination=34.5100,76.1150',
+        mapsUrl: 'https://maps.google.com/?cid=2884667034322721300&g_mp=CiVnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLkdldFBsYWNlEAMYASAF',
+        directionsUrl: 'https://maps.google.com/?cid=2884667034322721300&g_mp=CiVnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLkdldFBsYWNlEAMYASAF',
         latitude: 34.53255446351925,
         longitude: 76.16883459375603,
         mainImageUrl: '/assets/images/resort/resort-hero.jpg',
@@ -169,8 +169,8 @@ const HOTELS = [
         websiteUrl: 'https://rangyulhotels.in/galaxy-hotel',
         instagramUrl: 'https://instagram.com/rangyulhotels',
         facebookUrl: 'https://www.facebook.com/profile.php?id=100063778661678',
-        mapsUrl: 'https://maps.google.com/?q=34.5571,76.1325',
-        directionsUrl: 'https://www.google.com/maps/dir/?api=1&destination=34.5571,76.1325',
+        mapsUrl: 'https://maps.google.com/?cid=14881670350111774285&g_mp=CiVnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLkdldFBsYWNlEAMYASAF',
+        directionsUrl: 'https://maps.google.com/?cid=14881670350111774285&g_mp=CiVnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLkdldFBsYWNlEAMYASAF',
         latitude: 34.54163671874515,
         longitude: 76.13960730483689,
         mainImageUrl: '/assets/images/galaxy/hero-bg.jpg',
@@ -196,8 +196,8 @@ const HOTELS = [
         email: null,
         whatsapp: '918899452417',
         websiteUrl: 'https://rangyulhotels.in/sky-line-hotel-kargil',
-        mapsUrl: 'https://maps.app.goo.gl/jNuRZu76TdcdD5ma7',
-        directionsUrl: 'https://maps.app.goo.gl/jNuRZu76TdcdD5ma7',
+        mapsUrl: 'https://maps.google.com/?cid=14056698052148828967&g_mp=CiVnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLkdldFBsYWNlEAMYASAF',
+        directionsUrl: 'https://maps.google.com/?cid=14056698052148828967&g_mp=CiVnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLkdldFBsYWNlEAMYASAF',
         latitude: 34.5510951919197,
         longitude: 76.15254567978495,
         mainImageUrl: null,
@@ -228,8 +228,8 @@ const HOTELS = [
         email: null,
         whatsapp: '918899452417',
         websiteUrl: 'https://rangyulhotels.in/zara-guest-house',
-        mapsUrl: 'https://maps.app.goo.gl/tYctwTGkFFN2DmPH6',
-        directionsUrl: 'https://maps.app.goo.gl/tYctwTGkFFN2DmPH6',
+        mapsUrl: 'https://maps.google.com/?cid=18015860388031794451&g_mp=CiVnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLkdldFBsYWNlEAMYASAF',
+        directionsUrl: 'https://maps.google.com/?cid=18015860388031794451&g_mp=CiVnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLkdldFBsYWNlEAMYASAF',
         latitude: 34.52498774821754,
         longitude: 76.13461193353072,
         mainImageUrl: null,
@@ -299,6 +299,8 @@ async function seed() {
         { filename: 'hotel-hero-bg.jpg', publicUrl: '/assets/images/hotel/hero-bg.jpg', altText: 'Hotel Rangyul Exterior', hotelSlug: 'hotel-rangyul', role: 'hero' },
         { filename: 'hotel-premium.jpg', publicUrl: '/assets/images/hotel/hotel-premium.jpg', altText: 'Luxury Hotel Rangyul Lobby', hotelSlug: 'hotel-rangyul', role: 'cover' },
         { filename: 'town-1.jpg', publicUrl: '/assets/images/town-1.jpg', altText: 'Hotel Rangyul Exterior', hotelSlug: 'hotel-rangyul', role: 'homepage_card' },
+        { filename: 'town-2.jpg', publicUrl: '/assets/images/town-2.jpg', altText: 'Hotel Rangyul Accommodations', hotelSlug: 'hotel-rangyul', role: 'homepage_card' },
+        { filename: 'town-3.jpg', publicUrl: '/assets/images/town-3.jpg', altText: 'Hotel Rangyul Reception', hotelSlug: 'hotel-rangyul', role: 'homepage_card' },
         { filename: 'hotel-room-standard.jpg', publicUrl: '/assets/images/hotel/room-standard.jpg', altText: 'Hotel Rangyul Standard Room', hotelSlug: 'hotel-rangyul', role: 'room' },
         { filename: 'hotel-room-deluxe.jpg', publicUrl: '/assets/images/hotel/room-deluxe.jpg', altText: 'Hotel Rangyul Deluxe Room', hotelSlug: 'hotel-rangyul', role: 'room' },
         { filename: 'hotel-gal-room-1.jpg', publicUrl: '/assets/images/hotel/gallery/room-1.jpg', altText: 'Deluxe Room Interior', hotelSlug: 'hotel-rangyul', role: 'gallery' },
@@ -310,6 +312,8 @@ async function seed() {
         { filename: 'resort-hero.jpg', publicUrl: '/assets/images/resort/resort-hero.jpg', altText: 'Rangyul Resort Exterior', hotelSlug: 'rangyul-resort', role: 'hero' },
         { filename: 'resort-main.jpg', publicUrl: '/assets/images/resort/resort-main.jpg', altText: 'Rangyul Resort Grounds', hotelSlug: 'rangyul-resort', role: 'cover' },
         { filename: 'resort-mountain.jpg', publicUrl: '/assets/images/resort-mountain.jpg', altText: 'Rangyul Resort Mountain View', hotelSlug: 'rangyul-resort', role: 'homepage_card' },
+        { filename: 'resort-greenery.jpg', publicUrl: '/assets/images/resort-greenery.jpg', altText: 'Rangyul Resort Gardens', hotelSlug: 'rangyul-resort', role: 'homepage_card' },
+        { filename: 'resort-nature.jpg', publicUrl: '/assets/images/resort-nature.jpg', altText: 'Rangyul Resort Scenic Grounds', hotelSlug: 'rangyul-resort', role: 'homepage_card' },
         { filename: 'resort-cottage-standard.jpg', publicUrl: '/assets/images/resort/standard-cottage.jpg', altText: 'Rangyul Resort Standard Cottage', hotelSlug: 'rangyul-resort', role: 'room' },
         { filename: 'resort-cottage-deluxe.jpg', publicUrl: '/assets/images/resort/deluxe-cottage.jpg', altText: 'Rangyul Resort Deluxe Cottage', hotelSlug: 'rangyul-resort', role: 'room' },
         { filename: 'resort-gal-cottage-1.jpg', publicUrl: '/assets/images/resort/gallery/cottage-1.jpg', altText: 'Deluxe Cottage Interior', hotelSlug: 'rangyul-resort', role: 'gallery' },
@@ -321,6 +325,8 @@ async function seed() {
         { filename: 'galaxy-hero-bg.jpg', publicUrl: '/assets/images/galaxy/hero-bg.jpg', altText: 'Galaxy Hotel Exterior', hotelSlug: 'galaxy-hotel', role: 'hero' },
         { filename: 'galaxy-hotel-main.jpg', publicUrl: '/assets/images/galaxy/hotel-main.jpg', altText: 'Galaxy Hotel Front', hotelSlug: 'galaxy-hotel', role: 'cover' },
         { filename: 'galaxy-1.jpg', publicUrl: '/assets/images/galaxy-1.jpg', altText: 'Galaxy Hotel Kargil', hotelSlug: 'galaxy-hotel', role: 'homepage_card' },
+        { filename: 'galaxy-2.jpg', publicUrl: '/assets/images/galaxy-2.jpg', altText: 'Galaxy Hotel Rooms', hotelSlug: 'galaxy-hotel', role: 'homepage_card' },
+        { filename: 'galaxy-3.jpg', publicUrl: '/assets/images/galaxy-3.jpg', altText: 'Galaxy Hotel View', hotelSlug: 'galaxy-hotel', role: 'homepage_card' },
         { filename: 'galaxy-room-standard.jpg', publicUrl: '/assets/images/galaxy/room-standard.jpg', altText: 'Galaxy Hotel Standard Room', hotelSlug: 'galaxy-hotel', role: 'room' },
         { filename: 'galaxy-room-deluxe.jpg', publicUrl: '/assets/images/galaxy/room-deluxe.jpg', altText: 'Galaxy Hotel Deluxe Room', hotelSlug: 'galaxy-hotel', role: 'room' },
         { filename: 'galaxy-gal-room-1.jpg', publicUrl: '/assets/images/galaxy/gallery/room-1.jpg', altText: 'Deluxe Room Interior', hotelSlug: 'galaxy-hotel', role: 'gallery' },
@@ -536,6 +542,76 @@ async function seed() {
         }
     }
 
+    // 5d. Homepage Card Slideshow (3-4 rotating photos per property; never overwrite existing card slides)
+    const defaultCardSlidesSeeds = {
+        'hotel-rangyul': [
+            { filename: 'town-1.jpg', title: 'Card Slide 1' },
+            { filename: 'town-2.jpg', title: 'Card Slide 2' },
+            { filename: 'town-3.jpg', title: 'Card Slide 3' }
+        ],
+        'rangyul-resort': [
+            { filename: 'resort-mountain.jpg', title: 'Card Slide 1' },
+            { filename: 'resort-greenery.jpg', title: 'Card Slide 2' },
+            { filename: 'resort-nature.jpg', title: 'Card Slide 3' }
+        ],
+        'galaxy-hotel': [
+            { filename: 'galaxy-1.jpg', title: 'Card Slide 1' },
+            { filename: 'galaxy-2.jpg', title: 'Card Slide 2' },
+            { filename: 'galaxy-3.jpg', title: 'Card Slide 3' }
+        ]
+    };
+
+    for (const hotel of Object.values(hotelMap)) {
+        const existingCardCount = await prisma.galleryImage.count({
+            where: { hotelId: hotel.id, category: 'homepage_card' }
+        });
+        if (existingCardCount > 0) continue;
+
+        const defaults = defaultCardSlidesSeeds[hotel.slug];
+        if (defaults) {
+            for (let i = 0; i < defaults.length; i++) {
+                const asset = assetMap[defaults[i].filename];
+                if (!asset) continue;
+                await prisma.galleryImage.create({
+                    data: {
+                        hotelId: hotel.id,
+                        mediaAssetId: asset.id,
+                        title: defaults[i].title,
+                        category: 'homepage_card',
+                        sortOrder: i + 1,
+                        isPublished: true
+                    }
+                });
+            }
+            continue;
+        }
+
+        // For newly added / uploaded properties (e.g. Sky Line & Zara), backfill from existing homepage_card assets
+        const uploadedCardAssets = await prisma.mediaAsset.findMany({
+            where: { hotelId: hotel.id, role: 'homepage_card' },
+            orderBy: { createdAt: 'asc' }
+        });
+        if (uploadedCardAssets.length > 0) {
+            const ordered = [...uploadedCardAssets].sort((a, b) => {
+                if (a.publicUrl === hotel.homepageImageUrl) return -1;
+                if (b.publicUrl === hotel.homepageImageUrl) return 1;
+                return 0;
+            });
+            for (let i = 0; i < ordered.length; i++) {
+                await prisma.galleryImage.create({
+                    data: {
+                        hotelId: hotel.id,
+                        mediaAssetId: ordered[i].id,
+                        title: `Card Slide ${i + 1}`,
+                        category: 'homepage_card',
+                        sortOrder: i + 1,
+                        isPublished: true
+                    }
+                });
+            }
+        }
+    }
+
     // 6. Announcements / Special Offers (real offers from index.html)
     const existingAnnCount = await prisma.announcement.count();
     if (existingAnnCount === 0) {
@@ -592,8 +668,8 @@ async function seed() {
         { key: 'contact_whatsapp', value: '918899452417', group: 'contact' },
         { key: 'contact_email', value: 'rangyulgroupofhotels@gmail.com', group: 'contact' },
         { key: 'contact_address', value: 'Srinagar – Ladakh Road, Baroo, Kargil, Ladakh 194103', group: 'contact' },
-        { key: 'maps_url', value: 'https://maps.google.com/?q=34.5539,76.1349', group: 'contact' },
-        { key: 'directions_url', value: 'https://www.google.com/maps/dir/?api=1&destination=34.5539,76.1349', group: 'contact' },
+        { key: 'maps_url', value: 'https://maps.google.com/?cid=16686757320064643956&g_mp=CiVnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLkdldFBsYWNlEAMYASAF', group: 'contact' },
+        { key: 'directions_url', value: 'https://maps.google.com/?cid=16686757320064643956&g_mp=CiVnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLkdldFBsYWNlEAMYASAF', group: 'contact' },
         { key: 'social_instagram', value: 'https://instagram.com/rangyulhotels', group: 'social' },
         { key: 'social_facebook', value: 'https://www.facebook.com/profile.php?id=100063778661678', group: 'social' },
         { key: 'footer_tagline', value: 'Premier Himalayan hospitality across Baroo, Khurba Thang, and Central Kargil.', group: 'footer' }

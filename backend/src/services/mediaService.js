@@ -153,7 +153,23 @@ async function replaceImage({ assetId, buffer, originalName, altText, adminId, i
     const id = crypto.randomUUID();
     const outExt = sig.ext === 'png' ? 'png' : 'webp';
     const newFilename = `${id}.${outExt}`;
-    const newDestPath = safeResolveStorageFile(newFilename);
+
+    let newDestPath;
+    let newPublicUrl;
+    if (existing.hotelId) {
+        const hotel = await prisma.hotel.findUnique({ where: { id: existing.hotelId }, select: { slug: true } });
+        if (hotel) {
+            const safeRole = ALLOWED_ROLES.has(existing.role) ? existing.role : 'general';
+            const roleDir = path.join(getPropertiesStorageDir(), hotel.slug, safeRole);
+            fs.mkdirSync(roleDir, { recursive: true });
+            newDestPath = path.resolve(roleDir, newFilename);
+            newPublicUrl = `/uploads/properties/${hotel.slug}/${safeRole}/${newFilename}`;
+        }
+    }
+    if (!newDestPath) {
+        newDestPath = safeResolveStorageFile(newFilename);
+        newPublicUrl = `/uploads/${newFilename}`;
+    }
 
     const outInfo = await encodeAndWriteImage({
         buffer,
@@ -172,7 +188,7 @@ async function replaceImage({ assetId, buffer, originalName, altText, adminId, i
             width: outInfo.width,
             height: outInfo.height,
             storagePath: newDestPath,
-            publicUrl: `/uploads/${newFilename}`,
+            publicUrl: newPublicUrl,
             ...(altText !== undefined ? { altText: altText ? altText.slice(0, 300) : null } : {})
         }
     });
@@ -210,47 +226,53 @@ async function deleteImage({ assetId, adminId, ipAddress }) {
     });
 }
 
+function collectOrphanedInDir(dirPath, dirLabel, allDbFilenames, out) {
+    if (!fs.existsSync(dirPath)) return;
+    for (const entry of fs.readdirSync(dirPath)) {
+        if (entry === '.gitkeep') continue;
+        const fullPath = path.join(dirPath, entry);
+        const st = fs.statSync(fullPath);
+        if (st.isDirectory()) {
+            collectOrphanedInDir(fullPath, dirLabel, allDbFilenames, out);
+        } else if (st.isFile() && (!allDbFilenames || !allDbFilenames.has(entry))) {
+            out.push({ filename: entry, dir: dirLabel, fullPath, sizeBytes: st.size });
+        }
+    }
+}
+
 async function findUnusedAndOrphanedMedia() {
     const optimizedDir = getOptimizedDir();
     const tempDir = getTemporaryDir();
 
-    // 1. Uploaded DB media assets not linked to any accommodation or gallery entry
+    const hotels = await prisma.hotel.findMany({
+        select: { mainImageUrl: true, coverImageUrl: true, homepageImageUrl: true }
+    });
+    const referencedHotelUrls = [];
+    for (const h of hotels) {
+        if (h.mainImageUrl && h.mainImageUrl.startsWith('/uploads/')) referencedHotelUrls.push(h.mainImageUrl);
+        if (h.coverImageUrl && h.coverImageUrl.startsWith('/uploads/')) referencedHotelUrls.push(h.coverImageUrl);
+        if (h.homepageImageUrl && h.homepageImageUrl.startsWith('/uploads/')) referencedHotelUrls.push(h.homepageImageUrl);
+    }
+
+    // 1. Uploaded DB media assets not linked to any hotel field, accommodation, or gallery entry
     const unusedAssets = await prisma.mediaAsset.findMany({
         where: {
             publicUrl: { startsWith: '/uploads/' },
             accommodations: { none: {} },
-            galleryImages: { none: {} }
+            galleryImages: { none: {} },
+            ...(referencedHotelUrls.length ? { NOT: { publicUrl: { in: referencedHotelUrls } } } : {})
         },
         orderBy: { createdAt: 'desc' }
     });
 
-    // 2. Orphaned files on disk in storage/optimized with no matching DB record
+    // 2. Orphaned files on disk in storage/optimized or temporary with no matching DB record
     const allDbFilenames = new Set(
         (await prisma.mediaAsset.findMany({ select: { filename: true } })).map((a) => a.filename)
     );
 
     const orphanedFiles = [];
-    if (fs.existsSync(optimizedDir)) {
-        for (const entry of fs.readdirSync(optimizedDir)) {
-            if (entry === '.gitkeep') continue;
-            if (!allDbFilenames.has(entry)) {
-                const fullPath = path.join(optimizedDir, entry);
-                if (fs.statSync(fullPath).isFile()) {
-                    orphanedFiles.push({ filename: entry, dir: 'optimized', fullPath, sizeBytes: fs.statSync(fullPath).size });
-                }
-            }
-        }
-    }
-
-    if (fs.existsSync(tempDir)) {
-        for (const entry of fs.readdirSync(tempDir)) {
-            if (entry === '.gitkeep') continue;
-            const fullPath = path.join(tempDir, entry);
-            if (fs.statSync(fullPath).isFile()) {
-                orphanedFiles.push({ filename: entry, dir: 'temporary', fullPath, sizeBytes: fs.statSync(fullPath).size });
-            }
-        }
-    }
+    collectOrphanedInDir(optimizedDir, 'optimized', allDbFilenames, orphanedFiles);
+    collectOrphanedInDir(tempDir, 'temporary', null, orphanedFiles);
 
     return {
         unusedAssets,

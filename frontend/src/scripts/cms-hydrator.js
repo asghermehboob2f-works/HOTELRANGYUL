@@ -144,16 +144,53 @@
             const locEl = card.querySelector('.property-location');
             const tagEl = card.querySelector('.property-tag');
             const descEl = card.querySelector('.property-description p');
-            const firstSlide = card.querySelector('.property-slide.active') || card.querySelector('.property-slide');
+            const slider = card.querySelector('.property-slider');
+            const emptyNotice = card.querySelector('.property-empty-photo');
 
-            if (nameEl && hotel.name) nameEl.textContent = hotel.name.toUpperCase();
+            if (nameEl && hotel.name) {
+                const cardTitle = (hotel.slug === 'sky-line-hotel-kargil' && hotel.name.trim() === 'Sky Line Hotel Kargil')
+                    ? 'SKY LINE HOTEL'
+                    : hotel.name.toUpperCase();
+                nameEl.textContent = cardTitle;
+            }
             if (locEl && hotel.locationLabel) locEl.textContent = hotel.locationLabel;
             if (tagEl && hotel.categoryLabel) tagEl.textContent = hotel.categoryLabel;
             if (descEl && hotel.shortDescription) descEl.textContent = hotel.shortDescription;
-            if (firstSlide && hotel.homepageImageUrl) {
-                firstSlide.style.backgroundImage = `url('${hotel.homepageImageUrl}')`;
-                const emptyNotice = card.querySelector('.property-empty-photo');
-                if (emptyNotice) emptyNotice.style.display = 'none';
+
+            if (slider && Array.isArray(hotel.galleryImages)) {
+                const cardSlides = hotel.galleryImages
+                    .filter((g) => g.category === 'homepage_card' && g.isPublished && g.mediaAsset?.publicUrl)
+                    .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+
+                const slideUrls = cardSlides.length
+                    ? cardSlides.map((g) => g.mediaAsset.publicUrl)
+                    : (hotel.homepageImageUrl ? [hotel.homepageImageUrl] : []);
+
+                slider.innerHTML = '';
+                if (slideUrls.length > 0) {
+                    slideUrls.forEach((url, idx) => {
+                        const slideDiv = document.createElement('div');
+                        slideDiv.className = idx === 0 ? 'property-slide active' : 'property-slide';
+                        slideDiv.style.backgroundImage = `url('${url}')`;
+                        slider.appendChild(slideDiv);
+                    });
+                    if (emptyNotice) emptyNotice.style.display = 'none';
+                } else {
+                    const slideDiv = document.createElement('div');
+                    slideDiv.className = 'property-slide active';
+                    slider.appendChild(slideDiv);
+                    if (emptyNotice) emptyNotice.style.display = 'flex';
+                }
+
+                if (typeof window.initPropertySlider === 'function') {
+                    window.initPropertySlider(card);
+                }
+            } else {
+                const firstSlide = card.querySelector('.property-slide.active') || card.querySelector('.property-slide');
+                if (firstSlide && hotel.homepageImageUrl) {
+                    firstSlide.style.backgroundImage = `url('${hotel.homepageImageUrl}')`;
+                    if (emptyNotice) emptyNotice.style.display = 'none';
+                }
             }
         });
 
@@ -162,6 +199,8 @@
             if (!hotel) return;
             if (hotel.latitude != null) mc.setAttribute('data-lat', String(hotel.latitude));
             if (hotel.longitude != null) mc.setAttribute('data-lng', String(hotel.longitude));
+            const mUrl = hotel.mapsUrl || hotel.directionsUrl;
+            if (mUrl) mc.setAttribute('data-maps-url', mUrl);
         });
     }
 
@@ -243,7 +282,7 @@
         // Property Google Maps & WhatsApp links
         const mapLink = hotel.mapsUrl || hotel.directionsUrl;
         if (mapLink) {
-            document.querySelectorAll('a.map-btn, a[href*="maps.app.goo.gl"], a[href*="maps.google.com"]').forEach((a) => {
+            document.querySelectorAll('a.map-btn, a[href*="maps.app.goo.gl"], a[href*="maps.google.com"], a[href*="google.com/maps"]').forEach((a) => {
                 a.setAttribute('href', mapLink);
             });
         }
@@ -530,7 +569,7 @@
         // Property Photo Gallery (.gallery-section .gallery-grid)
         const galleryEmptyNotice = document.getElementById('galleryEmptyNotice');
         if (Array.isArray(hotel.galleryImages)) {
-            const propGallery = hotel.galleryImages.filter((g) => g.category !== 'property_hero' && g.isPublished);
+            const propGallery = hotel.galleryImages.filter((g) => g.category !== 'property_hero' && g.category !== 'homepage_card' && g.isPublished);
             const galleryGrid = document.querySelector('.gallery-section .gallery-grid');
             if (galleryGrid) {
                 ensureGalleryLightbox(galleryGrid);
@@ -618,7 +657,7 @@
             });
         }
         if (!isPropertyPage && settings.directions_url) {
-            document.querySelectorAll('footer a[href*="google.com/maps"], .contact-page a[href*="google.com/maps/dir"]').forEach((a) => {
+            document.querySelectorAll('footer a[href*="google.com/maps"], footer a[href*="maps.google.com"], .contact-page a[href*="google.com/maps"], .contact-page a[href*="maps.google.com"], a#directionsBtn, a.map-visual-box').forEach((a) => {
                 a.setAttribute('href', settings.directions_url);
             });
         }
