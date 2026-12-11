@@ -685,7 +685,10 @@ async function seed() {
     console.log('Seed completed successfully.');
 }
 
+const { seedTourism } = require('./seedTourism');
+
 seed()
+    .then(() => seedTourism())
     .catch((err) => {
         console.error('Seed failed:', err);
         process.exit(1);

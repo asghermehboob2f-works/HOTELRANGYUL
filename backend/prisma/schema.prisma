@@ -143,6 +143,8 @@ model MediaAsset {
   hotel          Hotel?          @relation(fields: [hotelId], references: [id], onDelete: SetNull)
   accommodations Accommodation[]
   galleryImages  GalleryImage[]
+  destinationImages DestinationImage[]
+  blogPosts      BlogPost[]
 
   @@index([hotelId, role])
   @@map("media_assets")
@@ -307,4 +309,165 @@ model ContentRevision {
 
   @@index([entityType, entityId, createdAt])
   @@map("content_revisions")
+}
+
+model Destination {
+  id              String   @id @default(uuid())
+  slug            String   @unique
+  name            String
+  category        String   @default("attraction") // attraction | monastery | village | historical | adventure | viewpoint | lake
+  summary         String
+  description     String
+  howToReach      String?  @map("how_to_reach")
+  distanceFromKargil String? @map("distance_from_kargil")
+  travelTime      String?  @map("travel_time")
+  timeRequired    String?  @map("time_required")
+  bestTimeToVisit String?  @map("best_time_to_visit")
+  altitude        String?
+  tips            String?
+  heroImageUrl    String?  @map("hero_image_url")
+  featured        Boolean  @default(false)
+  sortOrder       Int      @default(0) @map("sort_order")
+  isPublished     Boolean  @default(true) @map("is_published")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  images          DestinationImage[]
+
+  @@index([isPublished, sortOrder])
+  @@map("destinations")
+}
+
+model DestinationImage {
+  id            String     @id @default(uuid())
+  destinationId String     @map("destination_id")
+  mediaAssetId  String     @map("media_asset_id")
+  title         String
+  caption       String?
+  sortOrder     Int        @default(0) @map("sort_order")
+  isPublished   Boolean    @default(true) @map("is_published")
+  createdAt     DateTime   @default(now()) @map("created_at")
+
+  destination   Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  mediaAsset    MediaAsset  @relation(fields: [mediaAssetId], references: [id], onDelete: Cascade)
+
+  @@index([destinationId, sortOrder])
+  @@map("destination_images")
+}
+
+model BlogCategory {
+  id          String @id @default(uuid())
+  slug        String @unique
+  name        String
+  description String?
+  sortOrder   Int    @default(0) @map("sort_order")
+
+  posts       BlogPost[]
+
+  @@map("blog_categories")
+}
+
+model BlogPost {
+  id              String        @id @default(uuid())
+  slug            String        @unique
+  categoryId      String?       @map("category_id")
+  title           String
+  excerpt         String?
+  body            String
+  coverAssetId    String?       @map("cover_asset_id")
+  heroImageUrl    String?       @map("hero_image_url")
+  metaTitle       String?       @map("meta_title")
+  metaDescription String?       @map("meta_description")
+  isPublished     Boolean       @default(false) @map("is_published")
+  publishedAt     DateTime?     @map("published_at")
+  readMinutes     Int           @default(5) @map("read_minutes")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  category        BlogCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  coverAsset      MediaAsset?   @relation(fields: [coverAssetId], references: [id], onDelete: SetNull)
+
+  @@index([isPublished, publishedAt])
+  @@index([categoryId])
+  @@map("blog_posts")
+}
+
+model TaxiVehicle {
+  id            String  @id @default(uuid())
+  name          String
+  category      String  @default("sedan") // sedan | suv | van | tempo-traveller | luxury
+  capacity      String
+  description   String?
+  luggageNote   String? @map("luggage_note")
+  exampleModel  String? @map("example_model")
+  sortOrder     Int     @default(0) @map("sort_order")
+  isPublished   Boolean @default(true) @map("is_published")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  packages      TaxiPackage[]
+
+  @@index([isPublished, sortOrder])
+  @@map("taxi_vehicles")
+}
+
+model TaxiPackage {
+  id            String      @id @default(uuid())
+  vehicleId     String      @map("vehicle_id")
+  title         String
+  routeName     String      @map("route_name")
+  routeType     String      @default("sightseeing") // sightseeing | outstation | transfer | multi-day
+  distanceLabel String?     @map("distance_label")
+  durationLabel String?     @map("duration_label")
+  priceLabel    String      @map("price_label")
+  description   String?
+  highlightsJson String     @default("[]") @map("highlights_json")
+  sortOrder     Int         @default(0) @map("sort_order")
+  isPublished   Boolean     @default(true) @map("is_published")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+
+  vehicle       TaxiVehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([vehicleId, sortOrder])
+  @@map("taxi_packages")
+}
+
+model B2BEnquiry {
+  id           String   @id @default(uuid())
+  referenceId  String   @unique @map("reference_id")
+  companyName  String   @map("company_name")
+  contactName  String   @map("contact_name")
+  email        String
+  phone        String
+  businessType String   @default("travel-agency") // travel-agency | tour-operator | corporate | other
+  city         String?
+  message      String
+  requirements String?
+  status       String   @default("new") // new | reviewing | onboarded | archived
+  adminNotes   String?  @map("admin_notes")
+  ipAddress    String?  @map("ip_address")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@index([status, createdAt])
+  @@map("b2b_enquiries")
+}
+
+model PromoPopup {
+  id            String    @id @default(uuid())
+  title         String
+  badgeText     String?   @map("badge_text")
+  description   String
+  imageUrl      String?   @map("image_url")
+  ctaLabel      String?   @map("cta_label")
+  ctaUrl        String?   @map("cta_url")
+  frequencyHours Int      @default(24) @map("frequency_hours")
+  startsAt      DateTime? @map("starts_at")
+  endsAt        DateTime? @map("ends_at")
+  isPublished   Boolean   @default(false) @map("is_published")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  @@map("promo_popups")
 }

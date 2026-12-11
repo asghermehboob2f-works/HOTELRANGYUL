@@ -257,6 +257,22 @@ const server = http.createServer((req, res) => {
             return;
         }
 
+        // 5b. Dynamic tourism routes: /destinations/<slug> and /blog/<slug>
+        if (cleanPath.startsWith('/destinations/') && cleanPath.length > '/destinations/'.length) {
+            const destTpl = safeJoin(PAGES_DIR, 'destination-template.html');
+            if (destTpl && fs.existsSync(destTpl)) {
+                serveFile(req, res, destTpl, 200);
+                return;
+            }
+        }
+        if (cleanPath.startsWith('/blog/') && cleanPath.length > '/blog/'.length) {
+            const blogTpl = safeJoin(PAGES_DIR, 'blog-template.html');
+            if (blogTpl && fs.existsSync(blogTpl)) {
+                serveFile(req, res, blogTpl, 200);
+                return;
+            }
+        }
+
         // 6. Clean HTML page routes
         const pageSlug = cleanPath === '/' ? 'index.html' : `${cleanPath.replace(/^\//, '')}.html`;
         const pageCandidate = safeJoin(PAGES_DIR, pageSlug);

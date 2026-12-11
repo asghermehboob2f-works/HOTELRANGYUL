@@ -193,6 +193,125 @@ const contactSubmissionUpdateSchema = z.object({
     adminNotes: z.string().max(2000).nullable().optional()
 });
 
+// ---------------------------------------------------------------------------
+// Tourism Platform schemas
+// ---------------------------------------------------------------------------
+
+const destinationCreateSchema = z.object({
+    slug: z.string().min(1).max(120).regex(/^[a-z0-9-]+$/, 'Slug must be lowercase letters, numbers and dashes'),
+    name: z.string().min(1).max(200),
+    category: z.enum(['attraction', 'monastery', 'village', 'historical', 'adventure', 'viewpoint', 'lake', 'seasonal', 'heritage']).default('attraction'),
+    summary: z.string().min(1).max(600),
+    description: z.string().min(1).max(20000),
+    howToReach: z.string().max(4000).nullable().optional(),
+    distanceFromKargil: z.string().max(120).nullable().optional(),
+    travelTime: z.string().max(120).nullable().optional(),
+    timeRequired: z.string().max(120).nullable().optional(),
+    bestTimeToVisit: z.string().max(200).nullable().optional(),
+    altitude: z.string().max(120).nullable().optional(),
+    tips: z.string().max(3000).nullable().optional(),
+    heroImageUrl: safeUrlOrPath.nullable().optional(),
+    featured: z.boolean().default(false),
+    sortOrder: z.number().int().min(0).max(9999).default(0),
+    isPublished: z.boolean().default(true)
+});
+
+const destinationUpdateSchema = destinationCreateSchema.partial().omit({ slug: true });
+
+const destinationImageSchema = z.object({
+    mediaAssetId: z.string().uuid(),
+    title: z.string().max(200).optional(),
+    caption: z.string().max(500).nullable().optional(),
+    sortOrder: z.number().int().min(0).max(9999).optional()
+});
+
+const blogCategoryCreateSchema = z.object({
+    slug: z.string().min(1).max(120).regex(/^[a-z0-9-]+$/, 'Slug must be lowercase letters, numbers and dashes'),
+    name: z.string().min(1).max(150),
+    description: z.string().max(500).nullable().optional(),
+    sortOrder: z.number().int().min(0).max(9999).default(0)
+});
+
+const blogCategoryUpdateSchema = blogCategoryCreateSchema.partial().omit({ slug: true });
+
+const blogPostCreateSchema = z.object({
+    slug: z.string().min(1).max(150).regex(/^[a-z0-9-]+$/, 'Slug must be lowercase letters, numbers and dashes'),
+    categoryId: z.string().uuid().nullable().optional(),
+    title: z.string().min(1).max(250),
+    excerpt: z.string().max(600).nullable().optional(),
+    body: z.string().min(1).max(60000),
+    coverAssetId: z.string().uuid().nullable().optional(),
+    heroImageUrl: safeUrlOrPath.nullable().optional(),
+    metaTitle: z.string().max(200).nullable().optional(),
+    metaDescription: z.string().max(500).nullable().optional(),
+    isPublished: z.boolean().default(false),
+    publishedAt: z.string().datetime().nullable().optional(),
+    readMinutes: z.number().int().min(1).max(120).default(5)
+});
+
+const blogPostUpdateSchema = blogPostCreateSchema.partial().omit({ slug: true });
+
+const taxiVehicleCreateSchema = z.object({
+    name: z.string().min(1).max(150),
+    category: z.enum(['sedan', 'suv', 'van', 'tempo-traveller', 'luxury']).default('sedan'),
+    capacity: z.string().min(1).max(100),
+    description: z.string().max(2000).nullable().optional(),
+    luggageNote: z.string().max(300).nullable().optional(),
+    exampleModel: z.string().max(150).nullable().optional(),
+    sortOrder: z.number().int().min(0).max(9999).default(0),
+    isPublished: z.boolean().default(true)
+});
+
+const taxiVehicleUpdateSchema = taxiVehicleCreateSchema.partial();
+
+const taxiPackageCreateSchema = z.object({
+    vehicleId: z.string().uuid(),
+    title: z.string().min(1).max(200),
+    routeName: z.string().min(1).max(200),
+    routeType: z.enum(['sightseeing', 'outstation', 'transfer', 'multi-day']).default('sightseeing'),
+    distanceLabel: z.string().max(120).nullable().optional(),
+    durationLabel: z.string().max(120).nullable().optional(),
+    priceLabel: z.string().min(1).max(150),
+    description: z.string().max(2000).nullable().optional(),
+    highlights: z.array(z.string().max(200)).max(20).optional(),
+    sortOrder: z.number().int().min(0).max(9999).default(0),
+    isPublished: z.boolean().default(true)
+});
+
+const taxiPackageUpdateSchema = taxiPackageCreateSchema.partial().omit({ vehicleId: true });
+
+const b2bEnquiryCreateSchema = z.object({
+    companyName: z.string().trim().min(2, 'Company name is required').max(200),
+    contactName: z.string().trim().min(2, 'Contact name is required').max(150),
+    email: z.string().trim().email('Valid email is required').max(255).transform((v) => v.toLowerCase()),
+    phone: z.string().trim().min(5, 'Phone number is required').max(50),
+    businessType: z.enum(['travel-agency', 'tour-operator', 'corporate', 'other']).default('travel-agency'),
+    city: z.string().trim().max(120).optional().nullable(),
+    message: z.string().trim().min(10, 'Please describe your partnership interest').max(4000),
+    requirements: z.string().trim().max(4000).optional().nullable(),
+    website: z.string().max(200).optional() // Honeypot
+});
+
+const b2bEnquiryUpdateSchema = z.object({
+    status: z.enum(['new', 'reviewing', 'onboarded', 'archived']).optional(),
+    adminNotes: z.string().max(2000).nullable().optional()
+});
+
+const promoPopupCreateSchema = z.object({
+    title: z.string().min(1).max(200),
+    badgeText: z.string().max(80).nullable().optional(),
+    description: z.string().min(1).max(2000),
+    imageUrl: safeUrlOrPath.nullable().optional(),
+    ctaLabel: z.string().max(100).nullable().optional(),
+    ctaUrl: safeUrlOrPath.nullable().optional(),
+    frequencyHours: z.number().int().min(1).max(720).default(24),
+    startsAt: z.string().datetime().nullable().optional(),
+    endsAt: z.string().datetime().nullable().optional(),
+    isPublished: z.boolean().default(false)
+});
+
+const promoPopupUpdateSchema = promoPopupCreateSchema.partial();
+
 module.exports = {
     uuidParamSchema,
     slugParamSchema,
@@ -216,5 +335,20 @@ module.exports = {
     announcementUpdateSchema,
     settingsBulkUpdateSchema,
     contactSubmissionCreateSchema,
-    contactSubmissionUpdateSchema
+    contactSubmissionUpdateSchema,
+    destinationCreateSchema,
+    destinationUpdateSchema,
+    destinationImageSchema,
+    blogCategoryCreateSchema,
+    blogCategoryUpdateSchema,
+    blogPostCreateSchema,
+    blogPostUpdateSchema,
+    taxiVehicleCreateSchema,
+    taxiVehicleUpdateSchema,
+    taxiPackageCreateSchema,
+    taxiPackageUpdateSchema,
+    b2bEnquiryCreateSchema,
+    b2bEnquiryUpdateSchema,
+    promoPopupCreateSchema,
+    promoPopupUpdateSchema
 };

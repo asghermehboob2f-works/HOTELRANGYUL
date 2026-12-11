@@ -54,7 +54,7 @@ for p in required_paths:
 
 print("\n=== 2. AUDITING HTML PAGES, CLEAN URLS & ASSET INTEGRITY ===")
 html_files = sorted(glob.glob(os.path.join(FRONTEND_PAGES, '*.html')))
-expected_files = 17
+expected_files = 27
 if len(html_files) != expected_files:
     errors.append(f"Expected {expected_files} HTML files in {FRONTEND_PAGES}, found {len(html_files)}")
 else:
@@ -83,7 +83,7 @@ for hf_path in html_files:
         if 'cms-hydrator.js' not in content:
             errors.append(f"{hf}: Missing cms-hydrator.js script tag")
 
-    if 'href="logofav.ico"' not in content:
+    if 'href="logofav.ico"' not in content and 'href="/logofav.ico"' not in content:
         errors.append(f"{hf}: Missing logofav.ico link tag")
 
     residual_html = re.findall(r'href=["\']([^"\']+\.html[^"\']*)["\']', content)
@@ -93,7 +93,7 @@ for hf_path in html_files:
     # Verify CSS links exist in frontend/src/styles
     css_links = re.findall(r'<link\s+rel=["\']stylesheet["\']\s+href=["\']([^"\']+)["\']', content, re.IGNORECASE)
     for cl in css_links:
-        clean_cl = cl.split('?')[0].split('#')[0]
+        clean_cl = cl.split('?')[0].split('#')[0].lstrip('/')
         if clean_cl.startswith(('http', '//')):
             continue
         if clean_cl.startswith('assets/css/'):
@@ -104,7 +104,7 @@ for hf_path in html_files:
     # Verify JS links exist in frontend/src/scripts
     js_links = re.findall(r'<script[^>]+src=["\']([^"\']+)["\']', content, re.IGNORECASE)
     for jl in js_links:
-        clean_jl = jl.split('?')[0].split('#')[0]
+        clean_jl = jl.split('?')[0].split('#')[0].lstrip('/')
         if clean_jl.startswith(('http', '//')):
             continue
         if clean_jl.startswith('assets/js/'):
@@ -118,7 +118,7 @@ for hf_path in html_files:
         clean_il = il.split('?')[0].split('#')[0]
         if not clean_il or clean_il.startswith(('http', '//', 'data:')):
             continue
-        disk_path = os.path.join(FRONTEND_PUBLIC, clean_il)
+        disk_path = os.path.join(FRONTEND_PUBLIC, clean_il.lstrip('/'))
         if not os.path.exists(disk_path):
             errors.append(f"{hf}: Missing image file on disk: {disk_path}")
 
@@ -135,7 +135,12 @@ else:
     for loc in locs:
         url = loc.text.strip()
         slug = url.replace('https://rangyulhotels.in', '').strip('/')
-        target_html = os.path.join(FRONTEND_PAGES, 'index.html' if slug == '' else f'{slug}.html')
+        if slug.startswith('destinations/'):
+            target_html = os.path.join(FRONTEND_PAGES, 'destination-template.html')
+        elif slug.startswith('blog/'):
+            target_html = os.path.join(FRONTEND_PAGES, 'blog-template.html')
+        else:
+            target_html = os.path.join(FRONTEND_PAGES, 'index.html' if slug == '' else f'{slug}.html')
         if not os.path.exists(target_html):
             errors.append(f"Sitemap URL {url} maps to missing {target_html}")
 

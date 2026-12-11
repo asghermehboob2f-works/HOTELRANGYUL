@@ -42,6 +42,10 @@ async function getDashboardStats(_req, res, next) {
             publishedAnnouncements,
             totalContacts,
             newContacts,
+            totalDestinations,
+            totalBlogPosts,
+            totalTaxiPackages,
+            newB2BEnquiries,
             recentActivities
         ] = await Promise.all([
             prisma.page.count(),
@@ -57,6 +61,10 @@ async function getDashboardStats(_req, res, next) {
             prisma.announcement.count({ where: { isPublished: true } }),
             prisma.contactSubmission.count(),
             prisma.contactSubmission.count({ where: { status: 'new' } }),
+            prisma.destination.count({ where: { isPublished: true } }),
+            prisma.blogPost.count({ where: { isPublished: true } }),
+            prisma.taxiPackage.count({ where: { isPublished: true } }),
+            prisma.b2BEnquiry.count({ where: { status: 'new' } }),
             prisma.auditLog.findMany({
                 take: 15,
                 orderBy: { createdAt: 'desc' },
@@ -72,6 +80,12 @@ async function getDashboardStats(_req, res, next) {
             galleryImages: { total: totalGalleryImages, published: publishedGalleryImages },
             announcements: { total: totalAnnouncements, published: publishedAnnouncements },
             contacts: { total: totalContacts, newCount: newContacts },
+            tourism: {
+                destinations: totalDestinations,
+                blogPosts: totalBlogPosts,
+                taxiPackages: totalTaxiPackages,
+                newB2BEnquiries
+            },
             recentActivities
         });
     } catch (err) {

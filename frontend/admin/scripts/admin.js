@@ -1,6 +1,13 @@
 import { apiRequest, setCsrfToken } from '../services/api.js';
 import { esc, renderPropertiesList, renderPropertyDetail } from './propertyView.js';
 import { renderContactsView } from './contactsView.js';
+import {
+    renderDestinationsView,
+    renderBlogView,
+    renderTaxiView,
+    renderB2BView,
+    renderPromotionsView
+} from './tourismView.js';
 
 const loginView = document.getElementById('loginView');
 const appShell = document.getElementById('appShell');
@@ -24,10 +31,17 @@ async function refreshUnreadBadge() {
     try {
         const d = await apiRequest('/admin/dashboard');
         const badge = document.getElementById('newContactsBadge');
-        if (!badge) return;
-        const count = d.contacts?.newCount || 0;
-        badge.textContent = String(count);
-        badge.classList.toggle('hidden', count === 0);
+        if (badge) {
+            const count = d.contacts?.newCount || 0;
+            badge.textContent = String(count);
+            badge.classList.toggle('hidden', count === 0);
+        }
+        const b2bBadge = document.getElementById('newB2BBadge');
+        if (b2bBadge) {
+            const bCount = d.tourism?.newB2BEnquiries || 0;
+            b2bBadge.textContent = String(bCount);
+            b2bBadge.classList.toggle('hidden', bCount === 0);
+        }
     } catch { /* ignore */ }
 }
 
@@ -97,6 +111,11 @@ async function loadTab(tab) {
         properties: 'Property Management',
         homepage: 'Homepage Management',
         contacts: 'Contact Submissions',
+        destinations: 'Explore Kargil — Destinations',
+        blog: 'Travel Blog & Road Updates',
+        taxi: 'Taxi & Transportation',
+        b2b: 'B2B Travel Trade Enquiries',
+        promotions: 'Promotional Pop-ups',
         pages: 'Pages & SEO',
         media: 'Media Library & Cleanup',
         amenities: 'Amenities & Announcements',
@@ -111,6 +130,11 @@ async function loadTab(tab) {
         else if (tab === 'properties') await renderPropertiesSection();
         else if (tab === 'homepage') await renderHomepage();
         else if (tab === 'contacts') await renderContactsView(tabContent, showToast, refreshUnreadBadge);
+        else if (tab === 'destinations') await renderDestinationsView(tabContent, showToast);
+        else if (tab === 'blog') await renderBlogView(tabContent, showToast);
+        else if (tab === 'taxi') await renderTaxiView(tabContent, showToast);
+        else if (tab === 'b2b') await renderB2BView(tabContent, showToast, refreshUnreadBadge);
+        else if (tab === 'promotions') await renderPromotionsView(tabContent, showToast);
         else if (tab === 'pages') await renderPages();
         else if (tab === 'media') await renderMediaLibrary();
         else if (tab === 'amenities') await renderAmenities();
@@ -132,6 +156,10 @@ async function renderDashboard() {
             <div class="card stat-card"><div class="stat-value">${d.accommodations.published}/${d.accommodations.total}</div><div class="stat-label">Accommodations</div></div>
             <div class="card stat-card"><div class="stat-value">${d.galleryImages.published}/${d.galleryImages.total}</div><div class="stat-label">Gallery Photos</div></div>
             <div class="card stat-card"><div class="stat-value">${d.announcements.published}/${d.announcements.total}</div><div class="stat-label">Active Offers</div></div>
+            <div class="card stat-card"><div class="stat-value">${d.tourism?.destinations ?? 0}</div><div class="stat-label">Kargil Destinations</div></div>
+            <div class="card stat-card"><div class="stat-value">${d.tourism?.blogPosts ?? 0}</div><div class="stat-label">Blog Articles</div></div>
+            <div class="card stat-card"><div class="stat-value">${d.tourism?.taxiPackages ?? 0}</div><div class="stat-label">Taxi Routes</div></div>
+            <div class="card stat-card"><div class="stat-value">${d.tourism?.newB2BEnquiries ?? 0}</div><div class="stat-label">New B2B Enquiries</div></div>
         </div>
         <div class="card">
             <h3 style="margin-bottom:12px;">Recent Administrative Activity</h3>

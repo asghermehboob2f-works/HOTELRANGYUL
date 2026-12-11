@@ -81,4 +81,50 @@ router.post('/revisions/:id/restore', validate(schemas.uuidParamSchema, 'params'
 // Audit Logs (Read-only)
 router.get('/audit-logs', adminController.listAuditLogs);
 
+// ---------------------------------------------------------------------------
+// Tourism Platform Management
+// ---------------------------------------------------------------------------
+const tourismController = require('../controllers/tourismController');
+
+// Destinations
+router.get('/destinations', tourismController.adminListDestinations);
+router.post('/destinations', validate(schemas.destinationCreateSchema), tourismController.adminCreateDestination);
+router.patch('/destinations/:id', validate(schemas.uuidParamSchema, 'params'), validate(schemas.destinationUpdateSchema), tourismController.adminUpdateDestination);
+router.delete('/destinations/:id', validate(schemas.uuidParamSchema, 'params'), tourismController.adminDeleteDestination);
+router.post('/destinations/:id/images', validate(schemas.uuidParamSchema, 'params'), validate(schemas.destinationImageSchema), tourismController.adminAddDestinationImage);
+router.delete('/destinations/images/:id', validate(schemas.uuidParamSchema, 'params'), tourismController.adminDeleteDestinationImage);
+
+// Blog categories
+router.get('/blog/categories', tourismController.adminListBlogCategories);
+router.post('/blog/categories', validate(schemas.blogCategoryCreateSchema), tourismController.adminCreateBlogCategory);
+router.patch('/blog/categories/:id', validate(schemas.uuidParamSchema, 'params'), validate(schemas.blogCategoryUpdateSchema), tourismController.adminUpdateBlogCategory);
+router.delete('/blog/categories/:id', validate(schemas.uuidParamSchema, 'params'), tourismController.adminDeleteBlogCategory);
+
+// Blog posts
+router.get('/blog/posts', tourismController.adminListBlogPosts);
+router.get('/blog/posts/:id', validate(schemas.uuidParamSchema, 'params'), tourismController.adminGetBlogPost);
+router.post('/blog/posts', validate(schemas.blogPostCreateSchema), tourismController.adminCreateBlogPost);
+router.patch('/blog/posts/:id', validate(schemas.uuidParamSchema, 'params'), validate(schemas.blogPostUpdateSchema), tourismController.adminUpdateBlogPost);
+router.delete('/blog/posts/:id', validate(schemas.uuidParamSchema, 'params'), tourismController.adminDeleteBlogPost);
+
+// Taxi vehicles & packages
+router.get('/taxi/vehicles', tourismController.adminListTaxiVehicles);
+router.post('/taxi/vehicles', validate(schemas.taxiVehicleCreateSchema), tourismController.adminCreateTaxiVehicle);
+router.patch('/taxi/vehicles/:id', validate(schemas.uuidParamSchema, 'params'), validate(schemas.taxiVehicleUpdateSchema), tourismController.adminUpdateTaxiVehicle);
+router.delete('/taxi/vehicles/:id', validate(schemas.uuidParamSchema, 'params'), tourismController.adminDeleteTaxiVehicle);
+router.post('/taxi/packages', validate(schemas.taxiPackageCreateSchema), tourismController.adminCreateTaxiPackage);
+router.patch('/taxi/packages/:id', validate(schemas.uuidParamSchema, 'params'), validate(schemas.taxiPackageUpdateSchema), tourismController.adminUpdateTaxiPackage);
+router.delete('/taxi/packages/:id', validate(schemas.uuidParamSchema, 'params'), tourismController.adminDeleteTaxiPackage);
+
+// B2B enquiries
+router.get('/b2b-enquiries', tourismController.adminListB2BEnquiries);
+router.patch('/b2b-enquiries/:id', validate(schemas.uuidParamSchema, 'params'), validate(schemas.b2bEnquiryUpdateSchema), tourismController.adminUpdateB2BEnquiry);
+router.delete('/b2b-enquiries/:id', validate(schemas.uuidParamSchema, 'params'), tourismController.adminDeleteB2BEnquiry);
+
+// Promo popups
+router.get('/promo-popups', tourismController.adminListPromoPopups);
+router.post('/promo-popups', validate(schemas.promoPopupCreateSchema), tourismController.adminCreatePromoPopup);
+router.patch('/promo-popups/:id', validate(schemas.uuidParamSchema, 'params'), validate(schemas.promoPopupUpdateSchema), tourismController.adminUpdatePromoPopup);
+router.delete('/promo-popups/:id', validate(schemas.uuidParamSchema, 'params'), tourismController.adminDeletePromoPopup);
+
 module.exports = router;

@@ -719,13 +719,134 @@
         });
     }
 
+    function ensureTourismNavigation() {
+        const navMenu = document.querySelector('.nav-menu');
+        if (!navMenu || navMenu.querySelector('.nav-dropdown')) return;
+        const contactLink = navMenu.querySelector('.nav-cta');
+        const dropdown = document.createElement('div');
+        dropdown.className = 'nav-dropdown';
+        dropdown.innerHTML = `
+            <button type="button" class="nav-link nav-dropdown-toggle" aria-expanded="false">
+                Explore Kargil <i class="fas fa-chevron-down"></i>
+            </button>
+            <div class="nav-dropdown-menu">
+                <a href="/explore-kargil"><i class="fas fa-mountain"></i> Explore Kargil</a>
+                <a href="/suru-valley-travel-guide"><i class="fas fa-water"></i> Suru Valley Guide</a>
+                <a href="/kargil-to-zanskar"><i class="fas fa-route"></i> Kargil to Zanskar</a>
+                <a href="/apricot-blossom-kargil"><i class="fas fa-spa"></i> Apricot Blossom</a>
+                <a href="/autumn-in-kargil"><i class="fas fa-leaf"></i> Autumn in Kargil</a>
+                <a href="/hunderman-loc-village"><i class="fas fa-landmark"></i> LOC Hunderman</a>
+                <div class="nav-dropdown-divider"></div>
+                <a href="/taxi-services-kargil"><i class="fas fa-taxi"></i> Taxi &amp; Transport</a>
+                <a href="/blog"><i class="fas fa-newspaper"></i> Travel Blog &amp; Updates</a>
+                <a href="/b2b-partnership"><i class="fas fa-handshake"></i> B2B Partnerships</a>
+            </div>
+        `;
+        const toggle = dropdown.querySelector('.nav-dropdown-toggle');
+        toggle.addEventListener('click', (e) => {
+            if (window.innerWidth <= 1180) {
+                e.preventDefault();
+                dropdown.classList.toggle('open');
+                toggle.setAttribute('aria-expanded', dropdown.classList.contains('open') ? 'true' : 'false');
+            } else {
+                window.location.href = '/explore-kargil';
+            }
+        });
+        if (contactLink) {
+            navMenu.insertBefore(dropdown, contactLink);
+        } else {
+            navMenu.appendChild(dropdown);
+        }
+    }
+
+    async function initPromoPopup() {
+        try {
+            const res = await fetch(`${API_BASE}/promo-popup?t=${Date.now()}`, {
+                cache: 'no-store',
+                headers: { Accept: 'application/json' }
+            });
+            if (!res.ok) return;
+            const json = await res.json();
+            const promo = json?.data;
+            if (!promo || !promo.id) return;
+            if (promo.endsAt && new Date(promo.endsAt).getTime() < Date.now()) return;
+
+            const storageKey = `rangyul_promo_seen_${promo.id}`;
+            const lastSeenRaw = localStorage.getItem(storageKey);
+            const cooldownMs = Math.max(1, Number(promo.frequencyHours || 24)) * 3600 * 1000;
+            if (lastSeenRaw && (Date.now() - Number(lastSeenRaw)) < cooldownMs) {
+                return;
+            }
+
+            setTimeout(() => {
+                if (document.querySelector('.promo-popup-overlay')) return;
+                const overlay = document.createElement('div');
+                overlay.className = 'promo-popup-overlay';
+                overlay.setAttribute('role', 'dialog');
+                overlay.setAttribute('aria-modal', 'true');
+                overlay.setAttribute('aria-label', promo.title || 'Special Offer');
+
+                const safeUrl = (u) => (u && (u.startsWith('/') || u.startsWith('https://') || u.startsWith('http://'))) ? u : '/contact';
+                const safeImg = promo.imageUrl ? safeUrl(promo.imageUrl) : '';
+
+                overlay.innerHTML = `
+                    <div class="promo-popup-card">
+                        <button type="button" class="promo-popup-close" aria-label="Close promotion">&times;</button>
+                        ${safeImg ? `<img class="promo-popup-image" src="${esc(safeImg)}" alt="${esc(promo.title)}">` : ''}
+                        <div class="promo-popup-body">
+                            ${promo.badgeText ? `<span class="promo-popup-badge">${esc(promo.badgeText)}</span>` : ''}
+                            <h3 class="promo-popup-title">${esc(promo.title)}</h3>
+                            <p class="promo-popup-desc">${esc(promo.description)}</p>
+                            <div class="promo-popup-actions">
+                                <a class="promo-popup-cta" href="${esc(safeUrl(promo.ctaUrl))}">
+                                    ${esc(promo.ctaLabel || 'Enquire Now')} <i class="fas fa-arrow-right"></i>
+                                </a>
+                                <button type="button" class="promo-popup-dismiss">Maybe Later</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                const closePopup = () => {
+                    localStorage.setItem(storageKey, String(Date.now()));
+                    overlay.classList.remove('active');
+                    setTimeout(() => overlay.remove(), 350);
+                };
+
+                overlay.querySelector('.promo-popup-close').addEventListener('click', closePopup);
+                overlay.querySelector('.promo-popup-dismiss').addEventListener('click', closePopup);
+                overlay.querySelector('.promo-popup-cta').addEventListener('click', () => {
+                    localStorage.setItem(storageKey, String(Date.now()));
+                });
+                overlay.addEventListener('click', (e) => {
+                    if (e.target === overlay) closePopup();
+                });
+                document.addEventListener('keydown', function onEsc(ev) {
+                    if (ev.key === 'Escape') {
+                        closePopup();
+                        document.removeEventListener('keydown', onEsc);
+                    }
+                });
+
+                document.body.appendChild(overlay);
+                requestAnimationFrame(() => overlay.classList.add('active'));
+            }, 3500);
+        } catch {
+            // Non-blocking promotional popup failure
+        }
+    }
+
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', () => {
             initHeroStatsCounter();
+            ensureTourismNavigation();
             hydrate();
+            initPromoPopup();
         });
     } else {
         initHeroStatsCounter();
+        ensureTourismNavigation();
         hydrate();
+        initPromoPopup();
     }
 })();
