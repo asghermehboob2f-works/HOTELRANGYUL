@@ -278,6 +278,5 @@ module.exports = {
     verifyPassword,
     loginAdmin,
     logoutAdmin,
-    changeAdminPassword,
     syncAdminFromEnv
 };

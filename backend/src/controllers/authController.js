@@ -1,6 +1,6 @@
 const env = require('../config/env');
 const { sendSuccess } = require('../utils/response');
-const { loginAdmin, logoutAdmin, changeAdminPassword } = require('../services/authService');
+const { loginAdmin, logoutAdmin } = require('../services/authService');
 
 function setSessionCookie(res, rawToken, expiresAt) {
     res.cookie(env.SESSION_COOKIE_NAME, rawToken, {
@@ -59,6 +59,7 @@ async function me(req, res) {
     });
 }
 
+/*
 async function changePassword(req, res, next) {
     try {
         await changeAdminPassword({
@@ -73,5 +74,6 @@ async function changePassword(req, res, next) {
         return next(err);
     }
 }
+*/
 
-module.exports = { login, logout, me, changePassword };
+module.exports = { login, logout, me };

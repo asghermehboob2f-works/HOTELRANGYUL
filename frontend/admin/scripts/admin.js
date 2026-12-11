@@ -101,8 +101,7 @@ async function loadTab(tab) {
         media: 'Media Library & Cleanup',
         amenities: 'Amenities & Announcements',
         settings: 'Global Contact, Social & Navigation',
-        audit: 'Security Audit Logs',
-        security: 'Account Security'
+        audit: 'Security Audit Logs'
     };
     pageHeading.textContent = titles[tab] || 'Dashboard';
     tabContent.innerHTML = '<div class="card">Loading...</div>';
@@ -117,7 +116,6 @@ async function loadTab(tab) {
         else if (tab === 'amenities') await renderAmenities();
         else if (tab === 'settings') await renderSettings();
         else if (tab === 'audit') await renderAudit();
-        else if (tab === 'security') renderSecurity();
     } catch (err) {
         if (err.status === 401) return showLogin();
         tabContent.innerHTML = `<div class="alert alert-error">${esc(err.message)}</div>`;
@@ -865,32 +863,6 @@ async function renderAudit() {
             </div>
         </div>
     `;
-}
-
-function renderSecurity() {
-    tabContent.innerHTML = `
-        <div class="card" style="max-width:520px;">
-            <h3 style="margin-bottom:12px;">Change Administrator Password</h3>
-            <form id="pwForm" class="stack-form">
-                <div class="field"><label>Current Password</label><input type="password" id="curPw" required></div>
-                <div class="field"><label>New Password (min 12 chars, upper, lower, number)</label><input type="password" id="newPw" required minlength="12"></div>
-                <div><button class="btn btn-primary btn-sm" type="submit">Update Password</button></div>
-            </form>
-        </div>
-    `;
-
-    document.getElementById('pwForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        await apiRequest('/auth/change-password', {
-            method: 'POST',
-            body: {
-                currentPassword: document.getElementById('curPw').value,
-                newPassword: document.getElementById('newPw').value
-            }
-        });
-        e.target.reset();
-        showToast('Password updated; other sessions invalidated');
-    });
 }
 
 checkSession();
