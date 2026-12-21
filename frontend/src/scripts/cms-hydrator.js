@@ -9,6 +9,15 @@
 
     const API_BASE = window.RANGYUL_API_BASE || '/api/v1';
 
+    function esc(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     function getCurrentSlug() {
         const raw = window.location.pathname.replace(/\/+$/, '').replace(/\.html$/, '');
         if (!raw || raw === '' || raw === '/index') return 'index';
@@ -201,6 +210,68 @@
             if (hotel.longitude != null) mc.setAttribute('data-lng', String(hotel.longitude));
             const mUrl = hotel.mapsUrl || hotel.directionsUrl;
             if (mUrl) mc.setAttribute('data-maps-url', mUrl);
+        });
+    }
+
+    function ensureGalleryLightbox(galleryGrid) {
+        if (!galleryGrid || galleryGrid.dataset.lightboxBound === '1') return;
+        galleryGrid.dataset.lightboxBound = '1';
+
+        let modal = document.querySelector('.gallery-modal');
+        const hasStaticLightbox = Boolean(modal);
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.className = 'gallery-modal';
+            modal.innerHTML = `
+                <div class="gallery-modal-content">
+                    <button class="gallery-modal-close" aria-label="Close gallery">
+                        <i class="fas fa-times"></i>
+                    </button>
+                    <img class="gallery-modal-img" src="" alt="">
+                    <div class="gallery-modal-caption"></div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+
+            const closeBtn = modal.querySelector('.gallery-modal-close');
+            const closeModal = () => {
+                modal.style.opacity = '0';
+                modal.classList.remove('active');
+                setTimeout(() => {
+                    modal.style.display = 'none';
+                    document.body.style.overflow = '';
+                }, 300);
+            };
+
+            if (closeBtn) closeBtn.addEventListener('click', closeModal);
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) closeModal();
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && modal.classList.contains('active')) closeModal();
+            });
+        }
+
+        const modalImg = modal.querySelector('.gallery-modal-img');
+        const modalCaption = modal.querySelector('.gallery-modal-caption');
+
+        galleryGrid.addEventListener('click', (e) => {
+            const item = e.target.closest('.gallery-item');
+            if (!item || (hasStaticLightbox && item.dataset.dynamicGallery !== '1')) return;
+            const img = item.querySelector('img');
+            if (!img || !img.src) return;
+            const captionText = item.querySelector('.gallery-text')?.textContent || img.alt || '';
+            if (modalImg) {
+                modalImg.src = img.src;
+                modalImg.alt = captionText;
+            }
+            if (modalCaption) modalCaption.textContent = captionText;
+            modal.style.display = 'flex';
+            setTimeout(() => {
+                modal.style.opacity = '1';
+                modal.classList.add('active');
+                document.body.style.overflow = 'hidden';
+            }, 10);
         });
     }
 
@@ -504,68 +575,6 @@
             }
         }
 
-        function ensureGalleryLightbox(galleryGrid) {
-            if (!galleryGrid || galleryGrid.dataset.lightboxBound === '1') return;
-            galleryGrid.dataset.lightboxBound = '1';
-
-            let modal = document.querySelector('.gallery-modal');
-            const hasStaticLightbox = Boolean(modal);
-            if (!modal) {
-                modal = document.createElement('div');
-                modal.className = 'gallery-modal';
-                modal.innerHTML = `
-                    <div class="gallery-modal-content">
-                        <button class="gallery-modal-close" aria-label="Close gallery">
-                            <i class="fas fa-times"></i>
-                        </button>
-                        <img class="gallery-modal-img" src="" alt="">
-                        <div class="gallery-modal-caption"></div>
-                    </div>
-                `;
-                document.body.appendChild(modal);
-
-                const closeBtn = modal.querySelector('.gallery-modal-close');
-                const closeModal = () => {
-                    modal.style.opacity = '0';
-                    modal.classList.remove('active');
-                    setTimeout(() => {
-                        modal.style.display = 'none';
-                        document.body.style.overflow = '';
-                    }, 300);
-                };
-
-                if (closeBtn) closeBtn.addEventListener('click', closeModal);
-                modal.addEventListener('click', (e) => {
-                    if (e.target === modal) closeModal();
-                });
-                document.addEventListener('keydown', (e) => {
-                    if (e.key === 'Escape' && modal.classList.contains('active')) closeModal();
-                });
-            }
-
-            const modalImg = modal.querySelector('.gallery-modal-img');
-            const modalCaption = modal.querySelector('.gallery-modal-caption');
-
-            galleryGrid.addEventListener('click', (e) => {
-                const item = e.target.closest('.gallery-item');
-                if (!item || (hasStaticLightbox && item.dataset.dynamicGallery !== '1')) return;
-                const img = item.querySelector('img');
-                if (!img || !img.src) return;
-                const captionText = item.querySelector('.gallery-text')?.textContent || img.alt || '';
-                if (modalImg) {
-                    modalImg.src = img.src;
-                    modalImg.alt = captionText;
-                }
-                if (modalCaption) modalCaption.textContent = captionText;
-                modal.style.display = 'flex';
-                setTimeout(() => {
-                    modal.style.opacity = '1';
-                    modal.classList.add('active');
-                    document.body.style.overflow = 'hidden';
-                }, 10);
-            });
-        }
-
         // Property Photo Gallery (.gallery-section .gallery-grid)
         const galleryEmptyNotice = document.getElementById('galleryEmptyNotice');
         if (Array.isArray(hotel.galleryImages)) {
@@ -614,6 +623,196 @@
                     for (let j = propGallery.length; j < existingItems.length; j++) {
                         existingItems[j].style.display = 'none';
                     }
+                }
+            }
+        }
+    }
+
+    const TOURISM_GUIDE_SLUGS = new Set([
+        'explore-kargil',
+        'suru-valley-travel-guide',
+        'kargil-to-zanskar',
+        'apricot-blossom-kargil',
+        'autumn-in-kargil',
+        'hunderman-loc-village',
+        'taxi-services-kargil',
+        'b2b-partnership'
+    ]);
+
+    function renderTourismMarkdown(text) {
+        const lines = String(text || '').split(/\r?\n/);
+        const html = [];
+        let inList = false;
+        const formatInline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+
+        for (const raw of lines) {
+            const line = raw.trim();
+            if (!line) {
+                if (inList) { html.push('</ul>'); inList = false; }
+                continue;
+            }
+            if (line.startsWith('## ')) {
+                if (inList) { html.push('</ul>'); inList = false; }
+                html.push(`<h3>${formatInline(line.slice(3))}</h3>`);
+            } else if (line.startsWith('### ')) {
+                if (inList) { html.push('</ul>'); inList = false; }
+                html.push(`<h4>${formatInline(line.slice(4))}</h4>`);
+            } else if (line.startsWith('- ') || line.startsWith('• ')) {
+                if (!inList) { html.push('<ul>'); inList = true; }
+                html.push(`<li>${formatInline(line.slice(2))}</li>`);
+            } else {
+                if (inList) { html.push('</ul>'); inList = false; }
+                html.push(`<p>${formatInline(line)}</p>`);
+            }
+        }
+        if (inList) html.push('</ul>');
+        return html.join('\n');
+    }
+
+    function applyTourismGuidePage(slug, page, guideGallery) {
+        if (!TOURISM_GUIDE_SLUGS.has(slug) && !document.body?.dataset?.cmsPage) return;
+        const sections = Array.isArray(page?.sections) ? page.sections : [];
+
+        const hero = sections.find((s) => s.sectionKey === 'hero' && s.isPublished);
+        if (hero) {
+            const heroEl = document.querySelector('.tourism-hero, .guide-hero');
+            if (heroEl && hero.imageUrl) {
+                heroEl.style.backgroundImage = `url('${hero.imageUrl}')`;
+            }
+            const h1 = document.querySelector('.tourism-hero h1, .guide-hero-title');
+            if (h1 && hero.heading) {
+                h1.textContent = hero.heading;
+            }
+            const lead = document.querySelector('.tourism-hero .lead, .guide-hero-subtitle');
+            if (lead && hero.subheading) {
+                lead.textContent = hero.subheading;
+            }
+            if (hero.ctaLabel && hero.ctaUrl) {
+                const cta = document.querySelector('.tourism-hero-actions a.btn-gold');
+                if (cta) {
+                    cta.textContent = hero.ctaLabel;
+                    cta.setAttribute('href', hero.ctaUrl);
+                }
+            }
+        }
+
+        const quickFacts = sections.find((s) => s.sectionKey === 'quick_facts' && s.isPublished);
+        if (quickFacts && quickFacts.body) {
+            const factsGrid = document.querySelector('.facts-strip .facts-grid');
+            if (factsGrid && quickFacts.body.includes('|')) {
+                const parts = quickFacts.body.split('|').map((p) => p.trim()).filter(Boolean);
+                const boxes = factsGrid.querySelectorAll('.fact-box');
+                parts.forEach((part, idx) => {
+                    const colon = part.indexOf(':');
+                    if (colon > 0 && boxes[idx]) {
+                        const lbl = boxes[idx].querySelector('.fact-label');
+                        const val = boxes[idx].querySelector('.fact-value');
+                        if (lbl) lbl.textContent = part.slice(0, colon).trim();
+                        if (val) val.textContent = part.slice(colon + 1).trim();
+                    }
+                });
+            }
+        }
+
+        ['overview', 'itinerary', 'advisory'].forEach((key) => {
+            const sec = sections.find((s) => s.sectionKey === key && s.isPublished);
+            const target = document.querySelector(`[data-cms-section="${key}"]`);
+            if (!sec || !target) return;
+
+            const wasEdited = sec.updatedAt && sec.createdAt && (new Date(sec.updatedAt).getTime() - new Date(sec.createdAt).getTime() > 2000);
+            if (!wasEdited && !sec.imageUrl) return;
+
+            const container = target.querySelector('.tourism-container') || target;
+            if (wasEdited && sec.body) {
+                container.innerHTML = `
+                    <div class="editorial-card">
+                        ${sec.heading ? `<h2>${esc(sec.heading)}</h2>` : ''}
+                        ${sec.subheading ? `<p style="color:var(--luxury-gold-light);margin-bottom:16px;">${esc(sec.subheading)}</p>` : ''}
+                        ${sec.imageUrl ? `<img src="${esc(sec.imageUrl)}" alt="${esc(sec.heading || slug)}" style="width:100%;max-height:380px;object-fit:cover;border-radius:10px;margin-bottom:18px;">` : ''}
+                        <div class="cms-section-body">${renderTourismMarkdown(sec.body)}</div>
+                    </div>
+                `;
+            } else if (sec.imageUrl) {
+                let img = container.querySelector('.cms-section-banner-img');
+                if (!img) {
+                    img = document.createElement('img');
+                    img.className = 'cms-section-banner-img';
+                    img.style.cssText = 'width:100%;max-height:360px;object-fit:cover;border-radius:12px;margin-bottom:22px;border:1px solid rgba(212,175,55,0.2);';
+                    container.insertBefore(img, container.firstChild);
+                }
+                img.src = sec.imageUrl;
+                img.alt = sec.heading || slug;
+            }
+        });
+
+        const stayCta = sections.find((s) => s.sectionKey === 'stay_cta' && s.isPublished);
+        if (stayCta) {
+            const banner = document.querySelector('.stay-cta-banner, .guide-cta-banner');
+            if (banner) {
+                const h = banner.querySelector('h2, .guide-cta-title');
+                const p = banner.querySelector('p, .guide-cta-text');
+                const a = banner.querySelector('a.btn-gold, a.guide-btn-primary');
+                if (h && stayCta.heading) h.textContent = stayCta.heading;
+                if (p && stayCta.subheading) p.textContent = stayCta.subheading;
+                if (a && stayCta.ctaLabel) a.textContent = stayCta.ctaLabel;
+                if (a && stayCta.ctaUrl) a.setAttribute('href', stayCta.ctaUrl);
+            }
+        }
+
+        // Guide Photo Gallery (with lightbox)
+        if (Array.isArray(guideGallery) && guideGallery.length > 0) {
+            const publishedPhotos = guideGallery.filter((g) => g.isPublished && g.mediaAsset?.publicUrl);
+            if (publishedPhotos.length > 0) {
+                let gallerySection = document.querySelector('[data-cms-gallery]');
+                if (!gallerySection) {
+                    gallerySection = document.createElement('section');
+                    gallerySection.className = 'tourism-section alt-bg gallery-section';
+                    gallerySection.setAttribute('data-cms-gallery', 'true');
+                    gallerySection.innerHTML = `
+                        <div class="tourism-container">
+                            <div class="section-header-center">
+                                <h2>Photo Gallery</h2>
+                                <p>Curated photographs from this Kargil destination — click any photo to enlarge.</p>
+                            </div>
+                            <div class="gallery-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px;"></div>
+                        </div>
+                    `;
+                    const staySec = document.querySelector('[data-cms-section="stay_cta"]')?.closest('section') || document.querySelector('.stay-cta-banner')?.closest('section');
+                    const mainEl = document.querySelector('main');
+                    if (staySec && staySec.parentNode) {
+                        staySec.parentNode.insertBefore(gallerySection, staySec);
+                    } else if (mainEl) {
+                        mainEl.appendChild(gallerySection);
+                    }
+                }
+                const grid = gallerySection.querySelector('.gallery-grid');
+                if (grid) {
+                    grid.innerHTML = '';
+                    publishedPhotos.forEach((g) => {
+                        const labelText = g.caption || g.title || g.mediaAsset.altText || 'Kargil Tourism';
+                        const item = document.createElement('div');
+                        item.className = 'gallery-item';
+                        item.dataset.dynamicGallery = '1';
+                        item.style.cssText = 'position:relative;border-radius:12px;overflow:hidden;cursor:pointer;aspect-ratio:4/3;border:1px solid rgba(212,175,55,0.2);';
+
+                        const img = document.createElement('img');
+                        img.src = g.mediaAsset.publicUrl;
+                        img.alt = labelText;
+                        img.loading = 'lazy';
+                        img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;';
+                        item.appendChild(img);
+
+                        const overlay = document.createElement('div');
+                        overlay.className = 'gallery-overlay';
+                        const txt = document.createElement('div');
+                        txt.className = 'gallery-text';
+                        txt.textContent = labelText;
+                        overlay.appendChild(txt);
+                        item.appendChild(overlay);
+                        grid.appendChild(item);
+                    });
+                    gallerySection.style.display = '';
+                    ensureGalleryLightbox(grid);
                 }
             }
         }
@@ -680,12 +879,13 @@
             const json = await res.json();
             if (!json || !json.success || !json.data) return;
 
-            const { page, hotels, settings, heroSlides } = json.data;
+            const { page, hotels, settings, heroSlides, guideGallery } = json.data;
             applySeoMetadata(page);
             applyHeroSlides(heroSlides);
             applyContentSections(slug, page?.sections);
             if (slug === 'index') applyHomepageProperties(hotels);
             applyPropertyPage(slug, hotels);
+            applyTourismGuidePage(slug, page, guideGallery);
             applyGlobalSettings(slug, settings);
         } catch {
             clearTimeout(timer);
@@ -721,41 +921,117 @@
 
     function ensureTourismNavigation() {
         const navMenu = document.querySelector('.nav-menu');
-        if (!navMenu || navMenu.querySelector('.nav-dropdown')) return;
-        const contactLink = navMenu.querySelector('.nav-cta');
-        const dropdown = document.createElement('div');
-        dropdown.className = 'nav-dropdown';
-        dropdown.innerHTML = `
-            <button type="button" class="nav-link nav-dropdown-toggle" aria-expanded="false">
-                Explore Kargil <i class="fas fa-chevron-down"></i>
+        if (!navMenu) return;
+
+        const currentSlug = getCurrentSlug();
+        const isTourismRoute = TOURISM_GUIDE_SLUGS.has(currentSlug) || currentSlug === 'blog' || currentSlug.startsWith('destinations/') || currentSlug.startsWith('blog/');
+
+        if (!navMenu.querySelector('.nav-dropdown')) {
+            const contactLink = navMenu.querySelector('.nav-cta');
+            const dropdown = document.createElement('div');
+            dropdown.className = 'nav-dropdown';
+            dropdown.innerHTML = `
+            <button type="button" class="nav-explore-btn" aria-expanded="false" aria-haspopup="true" aria-controls="exploreKargilMenu">
+                <i class="fas fa-compass"></i>
+                <span>Explore Kargil</span>
+                <i class="fas fa-chevron-down" style="font-size:10px;transition:transform 0.25s ease;"></i>
             </button>
-            <div class="nav-dropdown-menu">
-                <a href="/explore-kargil"><i class="fas fa-mountain"></i> Explore Kargil</a>
-                <a href="/suru-valley-travel-guide"><i class="fas fa-water"></i> Suru Valley Guide</a>
-                <a href="/kargil-to-zanskar"><i class="fas fa-route"></i> Kargil to Zanskar</a>
-                <a href="/apricot-blossom-kargil"><i class="fas fa-spa"></i> Apricot Blossom</a>
-                <a href="/autumn-in-kargil"><i class="fas fa-leaf"></i> Autumn in Kargil</a>
-                <a href="/hunderman-loc-village"><i class="fas fa-landmark"></i> LOC Hunderman</a>
-                <div class="nav-dropdown-divider"></div>
-                <a href="/taxi-services-kargil"><i class="fas fa-taxi"></i> Taxi &amp; Transport</a>
-                <a href="/blog"><i class="fas fa-newspaper"></i> Travel Blog &amp; Updates</a>
-                <a href="/b2b-partnership"><i class="fas fa-handshake"></i> B2B Partnerships</a>
+            <div class="nav-dropdown-menu grouped" id="exploreKargilMenu" role="menu">
+                <div class="nav-dropdown-group">
+                    <div class="nav-dropdown-group-title"><i class="fas fa-map-marked-alt"></i> Tourist Destinations</div>
+                    <div class="nav-dropdown-group-links">
+                        <a href="/explore-kargil" role="menuitem"><i class="fas fa-mountain"></i> All Destinations Directory</a>
+                        <a href="/suru-valley-travel-guide" role="menuitem"><i class="fas fa-water"></i> Suru Valley Complete Guide</a>
+                        <a href="/kargil-to-zanskar" role="menuitem"><i class="fas fa-route"></i> Kargil to Zanskar (Padum)</a>
+                        <a href="/hunderman-loc-village" role="menuitem"><i class="fas fa-landmark"></i> LOC Hunderman Heritage</a>
+                    </div>
+                </div>
+                <div class="nav-dropdown-group">
+                    <div class="nav-dropdown-group-title"><i class="fas fa-calendar-alt"></i> Seasonal Experiences</div>
+                    <div class="nav-dropdown-group-links">
+                        <a href="/apricot-blossom-kargil" role="menuitem"><i class="fas fa-spa"></i> Apricot Blossom (Mar–Apr)</a>
+                        <a href="/autumn-in-kargil" role="menuitem"><i class="fas fa-leaf"></i> Autumn in Kargil (Oct–Nov)</a>
+                    </div>
+                </div>
+                <div class="nav-dropdown-divider major"></div>
+                <div class="nav-dropdown-group">
+                    <div class="nav-dropdown-group-title"><i class="fas fa-concierge-bell"></i> Travel Services</div>
+                    <div class="nav-dropdown-group-links">
+                        <a href="/taxi-services-kargil" role="menuitem"><i class="fas fa-taxi"></i> Taxi &amp; Transport Fares</a>
+                        <a href="/blog" role="menuitem"><i class="fas fa-newspaper"></i> Travel Blog &amp; Road Updates</a>
+                        <a href="/b2b-partnership" role="menuitem"><i class="fas fa-handshake"></i> B2B Travel Trade</a>
+                    </div>
+                </div>
             </div>
         `;
-        const toggle = dropdown.querySelector('.nav-dropdown-toggle');
+        const toggle = dropdown.querySelector('.nav-explore-btn');
+        const menu = dropdown.querySelector('.nav-dropdown-menu');
+        const chevron = toggle.querySelector('.fa-chevron-down');
+        
         toggle.addEventListener('click', (e) => {
             if (window.innerWidth <= 1180) {
                 e.preventDefault();
                 dropdown.classList.toggle('open');
-                toggle.setAttribute('aria-expanded', dropdown.classList.contains('open') ? 'true' : 'false');
+                const isOpen = dropdown.classList.contains('open');
+                toggle.setAttribute('aria-expanded', isOpen);
+                if (chevron) {
+                    chevron.style.transform = isOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+                }
             } else {
                 window.location.href = '/explore-kargil';
             }
         });
+        
+        // Close dropdown when clicking outside on desktop
+        document.addEventListener('click', (e) => {
+            if (window.innerWidth > 1180 && !dropdown.contains(e.target)) {
+                dropdown.classList.remove('open');
+                toggle.setAttribute('aria-expanded', 'false');
+                if (chevron) {
+                    chevron.style.transform = 'rotate(0deg)';
+                }
+            }
+        });
+        
+        // Keyboard navigation
+        toggle.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                if (window.innerWidth <= 1180) {
+                    dropdown.classList.toggle('open');
+                    const isOpen = dropdown.classList.contains('open');
+                    toggle.setAttribute('aria-expanded', isOpen);
+                    if (chevron) {
+                        chevron.style.transform = isOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+                    }
+                } else {
+                    window.location.href = '/explore-kargil';
+                }
+            } else if (e.key === 'Escape') {
+                dropdown.classList.remove('open');
+                toggle.setAttribute('aria-expanded', 'false');
+                if (chevron) {
+                    chevron.style.transform = 'rotate(0deg)';
+                }
+            }
+        });
+        
         if (contactLink) {
             navMenu.insertBefore(dropdown, contactLink);
         } else {
             navMenu.appendChild(dropdown);
+        }
+        }
+
+        if (isTourismRoute) {
+            const exploreBtn = navMenu.querySelector('.nav-explore-btn, .nav-dropdown-toggle');
+            if (exploreBtn) exploreBtn.classList.add('active');
+            navMenu.querySelectorAll('.nav-dropdown-menu a').forEach((a) => {
+                const href = (a.getAttribute('href') || '').replace(/^\//, '');
+                if (href === currentSlug || (currentSlug.startsWith('destinations/') && href === 'explore-kargil') || (currentSlug.startsWith('blog/') && href === 'blog')) {
+                    a.classList.add('active');
+                }
+            });
         }
     }
 

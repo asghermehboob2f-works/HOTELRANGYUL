@@ -42,7 +42,7 @@ const safeUrlOrPath = z
 const contentSectionUpsertSchema = z.object({
     pageId: z.string().uuid(),
     sectionKey: z.string().min(1).max(100).regex(/^[a-z0-9_-]+$/),
-    sectionType: z.enum(['standard', 'text_banner', 'feature_highlight', 'announcement_banner', 'image_text']).default('standard'),
+    sectionType: z.enum(['standard', 'text_banner', 'feature_highlight', 'announcement_banner', 'image_text', 'hero', 'facts_strip', 'itinerary', 'advisory', 'cta_banner']).default('standard'),
     heading: z.string().max(300).nullable().optional(),
     subheading: z.string().max(500).nullable().optional(),
     body: z.string().max(15000).nullable().optional(),

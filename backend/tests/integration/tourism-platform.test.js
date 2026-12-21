@@ -130,5 +130,70 @@ test('Tourism Platform APIs: destinations, blog, taxi, promo popup & B2B enquiry
         .set('X-CSRF-Token', csrf);
     assert.equal(bpDel.status, 200);
 
+    // 7. Scoped Tourism Media Upload, Guide Gallery Bootstrap, Static Serving & 409 Protection
+    const png1x1 = Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+        'base64'
+    );
+    const upRes = await agent
+        .post('/api/v1/admin/media/upload')
+        .set('X-CSRF-Token', csrf)
+        .field('scope', 'tourism')
+        .field('scopeGroup', 'guides')
+        .field('scopeSlug', 'suru-valley-travel-guide')
+        .field('role', 'gallery')
+        .field('altText', 'Suru Valley test photo')
+        .attach('image', png1x1, 'suru-test.png');
+    assert.equal(upRes.status, 201);
+    const asset = upRes.body.data;
+    assert.ok(asset.publicUrl.startsWith('/uploads/tourism/guides/suru-valley-travel-guide/gallery/'));
+    assert.equal(asset.scope, 'tourism');
+    assert.equal(asset.scopeGroup, 'guides');
+    assert.equal(asset.scopeSlug, 'suru-valley-travel-guide');
+
+    // Verify static serving of /uploads/tourism/...
+    const staticRes = await request(app).get(asset.publicUrl);
+    assert.equal(staticRes.status, 200);
+
+    // Attach to guide_suru-valley-travel-guide gallery
+    const galRes = await agent
+        .post('/api/v1/admin/gallery')
+        .set('X-CSRF-Token', csrf)
+        .send({
+            hotelId: null,
+            mediaAssetId: asset.id,
+            title: 'Suru Test Photo',
+            caption: 'Test caption',
+            category: 'guide_suru-valley-travel-guide',
+            sortOrder: 0,
+            isPublished: true
+        });
+    assert.equal(galRes.status, 201);
+
+    // Verify public bootstrap includes guideGallery & seeded sections
+    const bootRes = await request(app).get('/api/v1/public/bootstrap/suru-valley-travel-guide');
+    assert.equal(bootRes.status, 200);
+    assert.ok(Array.isArray(bootRes.body.data.page.sections));
+    assert.ok(bootRes.body.data.page.sections.some((s) => s.sectionKey === 'hero'));
+    assert.ok(bootRes.body.data.guideGallery.some((g) => g.mediaAsset?.publicUrl === asset.publicUrl));
+
+    // Verify 409 MEDIA_IN_USE blocks deleting referenced tourism asset
+    const blockedDel = await agent
+        .delete(`/api/v1/admin/media/${asset.id}`)
+        .set('X-CSRF-Token', csrf);
+    assert.equal(blockedDel.status, 409);
+
+    // Cleanup gallery item automatically removes unreferenced media asset & file
+    const galDel = await agent
+        .delete(`/api/v1/admin/gallery/${galRes.body.data.id}`)
+        .set('X-CSRF-Token', csrf);
+    assert.equal(galDel.status, 200);
+    const assetDel = await agent
+        .delete(`/api/v1/admin/media/${asset.id}`)
+        .set('X-CSRF-Token', csrf);
+    assert.equal(assetDel.status, 404);
+    assert.equal(fs.existsSync(asset.storagePath), false);
+
     await prisma.$disconnect();
 });
+

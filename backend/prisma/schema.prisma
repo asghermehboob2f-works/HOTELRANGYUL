@@ -128,6 +128,9 @@ model MediaAsset {
   id           String          @id @default(uuid())
   hotelId      String?         @map("hotel_id")
   role         String          @default("general") // hero | cover | homepage_card | room | gallery | general
+  scope        String?         // 'tourism' | null for properties
+  scopeGroup   String?         @map("scope_group") // 'guides' | 'destinations' | 'blog' | 'promotions'
+  scopeSlug    String?         @map("scope_slug")
   filename     String          @unique
   originalName String          @map("original_name")
   mimeType     String          @map("mime_type")
@@ -147,6 +150,7 @@ model MediaAsset {
   blogPosts      BlogPost[]
 
   @@index([hotelId, role])
+  @@index([scope, scopeGroup, scopeSlug])
   @@map("media_assets")
 }
 

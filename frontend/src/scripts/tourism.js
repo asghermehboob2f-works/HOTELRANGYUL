@@ -243,7 +243,107 @@
     // -----------------------------------------------------------------------
     // 3. Taxi & Transportation Page
     // -----------------------------------------------------------------------
+    function bindTaxiEnquiryForm() {
+        const taxiForm = document.getElementById('taxiEnquiryForm');
+        const feedback = document.getElementById('taxiFormFeedback');
+        if (!taxiForm || taxiForm.dataset.bound === '1') return;
+        taxiForm.dataset.bound = '1';
+
+        taxiForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (taxiForm.dataset.submitting === '1') return;
+            if (feedback) { feedback.className = 'form-feedback'; feedback.textContent = ''; }
+
+            const name = document.getElementById('txName')?.value.trim() || '';
+            const email = document.getElementById('txEmail')?.value.trim() || '';
+            const phone = document.getElementById('txPhone')?.value.trim() || '';
+            const passengers = document.getElementById('txPassengers')?.value.trim() || '';
+            const route = document.getElementById('taxiRouteSelect')?.value || 'General Taxi Enquiry';
+            const date = document.getElementById('txDate')?.value || 'Flexible';
+            const pickup = document.getElementById('txPickup')?.value.trim() || 'Kargil';
+            const notes = document.getElementById('txMessage')?.value.trim() || '';
+
+            if (name.length < 2 || !email.includes('@') || phone.length < 6 || notes.length < 5) {
+                if (feedback) {
+                    feedback.className = 'form-feedback err';
+                    feedback.textContent = 'Please fill in your name, valid email, phone number, and itinerary notes (at least 5 characters).';
+                }
+                return;
+            }
+
+            const submitBtn = taxiForm.querySelector('button[type="submit"]');
+            const origBtnHtml = submitBtn ? submitBtn.innerHTML : '';
+            taxiForm.dataset.submitting = '1';
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Submitting Enquiry...';
+            }
+
+            const compiledMessage = `Route: ${route}\nTravel Date: ${date}\nPickup: ${pickup}\nNotes: ${notes}`;
+
+            try {
+                const payload = {
+                    name,
+                    email,
+                    phone,
+                    guests: passengers,
+                    subject: `Taxi Enquiry: ${route}`.slice(0, 150),
+                    message: compiledMessage,
+                    website: document.getElementById('txWebsite')?.value || ''
+                };
+                const res = await fetch(`${API_BASE}/contact`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const json = await res.json().catch(() => null);
+                if (!res.ok || !json?.success) {
+                    const errMsg = json?.error?.message || `Server error (${res.status})`;
+                    if (res.status >= 400 && res.status < 500) {
+                        throw new Error(errMsg);
+                    }
+                    throw new Error('BACKEND_UNAVAILABLE');
+                }
+                if (feedback) {
+                    feedback.className = 'form-feedback ok';
+                    feedback.innerHTML = `<strong>Enquiry Saved (Ref: ${esc(json.data.referenceId)})</strong> — Our Kargil transport desk has received your request and will confirm availability and final fare shortly.`;
+                }
+                taxiForm.reset();
+            } catch (err) {
+                if (err.message === 'BACKEND_UNAVAILABLE' || err.name === 'TypeError') {
+                    try {
+                        sessionStorage.setItem('rangyul_prefill_enquiry', JSON.stringify({
+                            name,
+                            email,
+                            phone,
+                            guests: passengers,
+                            subject: 'other',
+                            message: `Taxi Enquiry — ${compiledMessage}`
+                        }));
+                    } catch { /* ignore storage quota */ }
+                    if (feedback) {
+                        feedback.className = 'form-feedback err';
+                        feedback.textContent = 'Redirecting to our main Contact page with your taxi details preserved...';
+                    }
+                    setTimeout(() => {
+                        window.location.href = '/contact?source=taxi';
+                    }, 600);
+                } else if (feedback) {
+                    feedback.className = 'form-feedback err';
+                    feedback.textContent = err.message;
+                }
+            } finally {
+                taxiForm.dataset.submitting = '0';
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = origBtnHtml;
+                }
+            }
+        });
+    }
+
     async function initTaxiPage() {
+        bindTaxiEnquiryForm();
         const container = document.getElementById('taxiVehiclesContainer');
         const routeSelect = document.getElementById('taxiRouteSelect');
         if (!container) return;
@@ -306,48 +406,6 @@
             }
         } catch (err) {
             container.innerHTML = '<div class="editorial-card"><p>Unable to load taxi fares right now. Please contact +91 88994 52417.</p></div>';
-        }
-
-        const taxiForm = document.getElementById('taxiEnquiryForm');
-        const feedback = document.getElementById('taxiFormFeedback');
-        if (taxiForm) {
-            taxiForm.addEventListener('submit', async (e) => {
-                e.preventDefault();
-                if (feedback) { feedback.className = 'form-feedback'; feedback.textContent = ''; }
-                const submitBtn = taxiForm.querySelector('button[type="submit"]');
-                if (submitBtn) submitBtn.disabled = true;
-
-                try {
-                    const payload = {
-                        name: document.getElementById('txName').value.trim(),
-                        email: document.getElementById('txEmail').value.trim(),
-                        phone: document.getElementById('txPhone').value.trim(),
-                        guests: document.getElementById('txPassengers').value.trim(),
-                        subject: `Taxi Enquiry: ${document.getElementById('taxiRouteSelect').value}`,
-                        message: `Travel Date: ${document.getElementById('txDate').value || 'Flexible'}\nPickup: ${document.getElementById('txPickup').value.trim() || 'Kargil'}\nNotes: ${document.getElementById('txMessage').value.trim()}`,
-                        website: document.getElementById('txWebsite')?.value || ''
-                    };
-                    const res = await fetch(`${API_BASE}/contact`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-                        body: JSON.stringify(payload)
-                    });
-                    const json = await res.json();
-                    if (!res.ok || !json.success) throw new Error(json?.error?.message || 'Failed to submit enquiry');
-                    if (feedback) {
-                        feedback.className = 'form-feedback ok';
-                        feedback.innerHTML = `<strong>Enquiry Received (Ref: ${esc(json.data.referenceId)})</strong> — Our Kargil transport desk will confirm availability and final fare shortly.`;
-                    }
-                    taxiForm.reset();
-                } catch (err) {
-                    if (feedback) {
-                        feedback.className = 'form-feedback err';
-                        feedback.textContent = err.message;
-                    }
-                } finally {
-                    if (submitBtn) submitBtn.disabled = false;
-                }
-            });
         }
     }
 
@@ -530,7 +588,7 @@
         });
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
+    function initAll() {
         initNavDropdowns();
         initExploreKargil();
         initDestinationDetail();
@@ -538,5 +596,12 @@
         initBlogDirectory();
         initBlogArticle();
         initB2BForm();
-    });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initAll);
+    } else {
+        initAll();
+    }
 })();
+

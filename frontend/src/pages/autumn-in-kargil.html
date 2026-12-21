@@ -44,7 +44,7 @@
   }
   </script>
 </head>
-<body>
+<body data-cms-page="autumn-in-kargil">
   <header class="header">
     <div class="nav-container">
       <a href="/" class="logo"><img src="/assets/images/logo.png" alt="Rangyul Group of Hotels Logo" class="logo-img"></a>
@@ -55,29 +55,14 @@
         <a href="/galaxy-hotel" class="nav-link">Galaxy Hotel</a>
         <a href="/sky-line-hotel-kargil" class="nav-link">Sky Line Hotel</a>
         <a href="/zara-guest-house" class="nav-link">Zara Guest House</a>
-        <div class="nav-dropdown">
-          <button type="button" class="nav-link nav-dropdown-toggle active" aria-expanded="false">Explore Kargil <i class="fas fa-chevron-down"></i></button>
-          <div class="nav-dropdown-menu">
-            <a href="/explore-kargil"><i class="fas fa-mountain"></i> Explore Kargil</a>
-            <a href="/suru-valley-travel-guide"><i class="fas fa-water"></i> Suru Valley Guide</a>
-            <a href="/kargil-to-zanskar"><i class="fas fa-route"></i> Kargil to Zanskar</a>
-            <a href="/apricot-blossom-kargil"><i class="fas fa-spa"></i> Apricot Blossom</a>
-            <a href="/autumn-in-kargil"><i class="fas fa-leaf"></i> Autumn in Kargil</a>
-            <a href="/hunderman-loc-village"><i class="fas fa-landmark"></i> LOC Hunderman</a>
-            <div class="nav-dropdown-divider"></div>
-            <a href="/taxi-services-kargil"><i class="fas fa-taxi"></i> Taxi &amp; Transport</a>
-            <a href="/blog"><i class="fas fa-newspaper"></i> Travel Blog &amp; Updates</a>
-            <a href="/b2b-partnership"><i class="fas fa-handshake"></i> B2B Partnerships</a>
-          </div>
-        </div>
-        <a href="/contact" class="nav-link nav-cta" style="color:#000!important;-webkit-text-fill-color:#000!important;">Contact</a>
+        <a href="/contact" class="nav-link nav-cta">Contact</a>
       </nav>
       <button class="mobile-menu-toggle" aria-label="Toggle mobile menu"><span></span><span></span><span></span></button>
     </div>
   </header>
 
   <main>
-    <section class="tourism-hero" style="background-image:url('/assets/images/resort-greenery.jpg');">
+    <section class="tourism-hero" data-cms-section="hero" style="background-image:url('/assets/images/resort-greenery.jpg');">
       <div class="tourism-hero-inner">
         <nav class="tourism-breadcrumbs" aria-label="Breadcrumb">
           <a href="/">Home</a> <span>/</span> <a href="/explore-kargil">Explore Kargil</a> <span>/</span> <span>Autumn in Kargil</span>
@@ -101,7 +86,7 @@
       </div>
     </section>
 
-    <section class="tourism-section">
+    <section class="tourism-section" data-cms-section="overview">
       <div class="tourism-container">
         <div class="editorial-two-col">
           <div class="editorial-card">
@@ -129,7 +114,7 @@
       </div>
     </section>
 
-    <section class="tourism-section alt-bg">
+    <section class="tourism-section alt-bg" data-cms-section="itinerary">
       <div class="tourism-container">
         <div class="section-header-center">
           <h2>Suggested 3-Day Autumn Itinerary</h2>
@@ -151,7 +136,14 @@
             <p>Morning visit to Hunderman heritage village followed by afternoon drive east toward Mulbekh Chamba along golden Wakha valley.</p>
           </div>
         </div>
-        <div class="stay-cta-banner" style="margin-top:36px;">
+        <div id="guideGallerySection" data-cms-gallery="guide_autumn-in-kargil" style="display:none;margin-top:36px;">
+          <div class="section-header-center">
+            <h2>Autumn in Kargil Photo Gallery</h2>
+            <p>Golden poplars, willow avenues, and crisp Himalayan landscapes.</p>
+          </div>
+          <div class="gallery-grid tourism-gallery-grid"></div>
+        </div>
+        <div class="stay-cta-banner" style="margin-top:36px;" data-cms-section="stay_cta">
           <div>
             <h2>Cozy Heated Rooms for Crisp Autumn Nights</h2>
             <p>Enjoy off-peak serenity, warm hospitality, and direct booking value across all 5 Rangyul properties.</p>
@@ -177,3 +169,4 @@
   <script src="/assets/js/cms-hydrator.js" defer></script>
 </body>
 </html>
+

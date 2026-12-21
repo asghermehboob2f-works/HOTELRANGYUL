@@ -12,7 +12,7 @@ async function getBootstrapBySlug(req, res, next) {
         const { slug } = req.params;
         const now = new Date();
 
-        const [page, hotels, navigation, announcements, settings, heroSlides] = await Promise.all([
+        const [page, hotels, navigation, announcements, settings, heroSlides, guideGallery] = await Promise.all([
             prisma.page.findFirst({
                 where: { slug, isPublished: true },
                 include: {
@@ -60,6 +60,11 @@ async function getBootstrapBySlug(req, res, next) {
                 where: { category: 'homepage_hero', isPublished: true },
                 include: { mediaAsset: { select: { publicUrl: true, altText: true } } },
                 orderBy: { sortOrder: 'asc' }
+            }),
+            prisma.galleryImage.findMany({
+                where: { category: `guide_${slug}`, isPublished: true },
+                include: { mediaAsset: { select: { publicUrl: true, altText: true, width: true, height: true } } },
+                orderBy: { sortOrder: 'asc' }
             })
         ]);
 
@@ -82,7 +87,8 @@ async function getBootstrapBySlug(req, res, next) {
             navigation,
             announcements,
             settings: settingsMap,
-            heroSlides
+            heroSlides,
+            guideGallery
         });
     } catch (err) {
         return next(err);

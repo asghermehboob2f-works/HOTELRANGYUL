@@ -20,6 +20,13 @@ FRONTEND_PAGES = os.path.join('frontend', 'src', 'pages')
 FRONTEND_STYLES = os.path.join('frontend', 'src', 'styles')
 FRONTEND_SCRIPTS = os.path.join('frontend', 'src', 'scripts')
 FRONTEND_PUBLIC = os.path.join('frontend', 'public')
+# /uploads/* URLs are proxied at runtime by frontend/server.js to the backend
+# API, which serves them from the backend storage directory.
+BACKEND_STORAGE = os.path.join('backend', 'storage')
+BACKEND_STORAGE_ALT = os.path.join('storage')
+FRONTEND_STYLES = os.path.join('frontend', 'src', 'styles')
+FRONTEND_SCRIPTS = os.path.join('frontend', 'src', 'scripts')
+FRONTEND_PUBLIC = os.path.join('frontend', 'public')
 
 print("=== 1. AUDITING WORKSPACE STRUCTURE & DEPLOYMENT MANIFESTS ===")
 required_paths = [
@@ -112,11 +119,20 @@ for hf_path in html_files:
             if not os.path.exists(disk_path):
                 errors.append(f"{hf}: Missing JS file on disk: {disk_path}")
 
-    # Verify image links exist in frontend/public
+    # Verify image links exist in frontend/public (or backend storage for /uploads/)
     img_links = re.findall(r'<img[^>]+src=["\']([^"\']*)["\']', content, re.IGNORECASE)
     for il in img_links:
         clean_il = il.split('?')[0].split('#')[0]
         if not clean_il or clean_il.startswith(('http', '//', 'data:')):
+            continue
+        if clean_il.startswith('/uploads/') or clean_il.startswith('uploads/'):
+            rel = clean_il.lstrip('/').split('/', 1)[1]  # strip leading 'uploads/'
+            candidates = [
+                os.path.join(BACKEND_STORAGE, rel),
+                os.path.join(BACKEND_STORAGE_ALT, rel),
+            ]
+            if not any(os.path.exists(c) for c in candidates):
+                errors.append(f"{hf}: Missing uploaded image in backend storage: {clean_il}")
             continue
         disk_path = os.path.join(FRONTEND_PUBLIC, clean_il.lstrip('/'))
         if not os.path.exists(disk_path):

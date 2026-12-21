@@ -45,7 +45,7 @@
   }
   </script>
 </head>
-<body>
+<body data-cms-page="kargil-to-zanskar">
   <header class="header">
     <div class="nav-container">
       <a href="/" class="logo"><img src="/assets/images/logo.png" alt="Rangyul Group of Hotels Logo" class="logo-img"></a>
@@ -78,7 +78,7 @@
   </header>
 
   <main>
-    <section class="tourism-hero" style="background-image:url('/assets/images/hero-3.jpg');">
+    <section class="tourism-hero" data-cms-section="hero" style="background-image:url('/assets/images/hero-3.jpg');">
       <div class="tourism-hero-inner">
         <nav class="tourism-breadcrumbs" aria-label="Breadcrumb">
           <a href="/">Home</a> <span>/</span> <a href="/explore-kargil">Explore Kargil</a> <span>/</span> <span>Kargil to Zanskar</span>
@@ -104,12 +104,12 @@
     </section>
 
     <section class="tourism-section">
-      <div class="tourism-container">
+      <div class="tourism-container" data-cms-section="overview">
         <div class="section-header-center">
           <h2>Complete Route &amp; Key Villages Along the Way</h2>
           <p>The Kargil–Padum highway winds through Suru Valley before crossing Pensi La Pass into Zanskar. Every stretch brings a dramatic shift in landscape and culture.</p>
         </div>
-        <div class="itinerary-timeline">
+        <div class="itinerary-timeline" data-cms-section="itinerary">
           <div class="itinerary-step">
             <span class="itinerary-step-tag">0 km &middot; Starting Base</span>
             <h3>Kargil Town (2,676 m)</h3>
@@ -149,7 +149,7 @@
       </div>
     </section>
 
-    <section class="tourism-section alt-bg">
+    <section class="tourism-section alt-bg" data-cms-section="advisory">
       <div class="tourism-container">
         <div class="editorial-two-col">
           <div class="editorial-card">
@@ -183,7 +183,17 @@
       </div>
     </section>
 
-    <section class="tourism-section">
+    <section class="tourism-section" id="guideGallerySection" data-cms-gallery="guide_kargil-to-zanskar" style="display:none;">
+      <div class="tourism-container">
+        <div class="section-header-center">
+          <h2>Kargil to Zanskar Photo Gallery</h2>
+          <p>Scenes along the Suru Valley, Pensi La, Drang-Drung Glacier, and Padum route.</p>
+        </div>
+        <div class="gallery-grid tourism-gallery-grid"></div>
+      </div>
+    </section>
+
+    <section class="tourism-section" data-cms-section="stay_cta">
       <div class="tourism-container">
         <div class="stay-cta-banner">
           <div>
@@ -211,3 +221,4 @@
   <script src="/assets/js/cms-hydrator.js" defer></script>
 </body>
 </html>
+

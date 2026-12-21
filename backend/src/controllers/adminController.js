@@ -458,21 +458,27 @@ async function listMedia(req, res, next) {
         const q = (req.query.q || '').trim().toLowerCase();
         const hotelIdFilter = req.query.hotelId ? String(req.query.hotelId) : null;
         const roleFilter = req.query.role ? String(req.query.role) : null;
+        const scopeFilter = req.query.scope ? String(req.query.scope) : null;
 
-        const [allItems, hotels] = await Promise.all([
+        const [allItems, hotels, destinations, contentSections] = await Promise.all([
             prisma.mediaAsset.findMany({
                 where: {
-                    ...(hotelIdFilter ? { hotelId: hotelIdFilter } : {}),
-                    ...(roleFilter && roleFilter !== 'all' ? { role: roleFilter } : {})
+                    ...(hotelIdFilter === 'tourism' ? { scope: 'tourism' } : (hotelIdFilter ? { hotelId: hotelIdFilter } : {})),
+                    ...(roleFilter && roleFilter !== 'all' ? { role: roleFilter } : {}),
+                    ...(scopeFilter === 'tourism' ? { scope: 'tourism' } : {})
                 },
                 include: {
                     hotel: { select: { id: true, name: true, slug: true } },
                     accommodations: { select: { id: true, name: true, hotel: { select: { name: true } } } },
-                    galleryImages: { select: { id: true, title: true, category: true, hotel: { select: { name: true } } } }
+                    galleryImages: { select: { id: true, title: true, category: true, hotel: { select: { name: true } } } },
+                    destinationImages: { select: { id: true, destination: { select: { name: true } } } },
+                    blogPosts: { select: { id: true, title: true } }
                 },
                 orderBy: { createdAt: 'desc' }
             }),
-            prisma.hotel.findMany({ select: { id: true, name: true, mainImageUrl: true, coverImageUrl: true, homepageImageUrl: true } })
+            prisma.hotel.findMany({ select: { id: true, name: true, mainImageUrl: true, coverImageUrl: true, homepageImageUrl: true } }),
+            prisma.destination.findMany({ select: { name: true, heroImageUrl: true } }),
+            prisma.contentSection.findMany({ select: { sectionKey: true, imageUrl: true, page: { select: { slug: true } } } })
         ]);
 
         const enriched = allItems.map((m) => {
@@ -480,10 +486,20 @@ async function listMedia(req, res, next) {
             for (const g of m.galleryImages) {
                 const scope = g.category === 'homepage_card'
                     ? 'Card Slideshow'
-                    : (g.category === 'property_hero' || g.category === 'homepage_hero' ? 'Hero Slide' : 'Gallery');
-                usages.push(`${scope}: ${g.hotel?.name || 'Homepage'} - ${g.title}`);
+                    : (g.category === 'property_hero' || g.category === 'homepage_hero'
+                        ? 'Hero Slide'
+                        : (g.category.startsWith('guide_') ? `Guide (${g.category.replace(/^guide_/, '')})` : 'Gallery'));
+                usages.push(`${scope}: ${g.hotel?.name || 'Tourism/Group'} - ${g.title}`);
             }
             for (const a of m.accommodations) usages.push(`Room: ${a.hotel?.name || ''} - ${a.name}`);
+            for (const di of m.destinationImages) usages.push(`Destination Gallery: ${di.destination?.name || ''}`);
+            for (const bp of m.blogPosts) usages.push(`Blog Cover: ${bp.title}`);
+            for (const d of destinations) {
+                if (d.heroImageUrl === m.publicUrl) usages.push(`Destination Hero: ${d.name}`);
+            }
+            for (const cs of contentSections) {
+                if (cs.imageUrl === m.publicUrl) usages.push(`Page Section: /${cs.page?.slug || ''} (${cs.sectionKey})`);
+            }
             for (const h of hotels) {
                 if (h.mainImageUrl === m.publicUrl) usages.push(`Property Hero: ${h.name}`);
                 if (h.coverImageUrl === m.publicUrl) usages.push(`Property Cover: ${h.name}`);
@@ -519,6 +535,9 @@ async function uploadMedia(req, res, next) {
             altText: req.body.altText || '',
             hotelId: req.body.hotelId || null,
             role: req.body.role || 'general',
+            scope: req.body.scope || null,
+            scopeGroup: req.body.scopeGroup || null,
+            scopeSlug: req.body.scopeSlug || null,
             adminId: req.admin.id,
             ipAddress: req.ip
         });
@@ -552,22 +571,38 @@ async function deleteMedia(req, res, next) {
         const asset = await prisma.mediaAsset.findUnique({
             where: { id: req.params.id },
             include: {
-                _count: { select: { accommodations: true, galleryImages: true } }
+                _count: { select: { accommodations: true, galleryImages: true, destinationImages: true, blogPosts: true } }
             }
         });
         if (!asset) return next(new AppError(404, 'NOT_FOUND', 'Media asset not found'));
 
-        const hotelRefs = await prisma.hotel.count({
-            where: {
-                OR: [
-                    { mainImageUrl: asset.publicUrl },
-                    { coverImageUrl: asset.publicUrl },
-                    { homepageImageUrl: asset.publicUrl }
-                ]
-            }
-        });
+        const [hotelRefs, destRefs, blogUrlRefs, sectionRefs, promoRefs] = await Promise.all([
+            prisma.hotel.count({
+                where: {
+                    OR: [
+                        { mainImageUrl: asset.publicUrl },
+                        { coverImageUrl: asset.publicUrl },
+                        { homepageImageUrl: asset.publicUrl }
+                    ]
+                }
+            }),
+            prisma.destination.count({ where: { heroImageUrl: asset.publicUrl } }),
+            prisma.blogPost.count({ where: { heroImageUrl: asset.publicUrl } }),
+            prisma.contentSection.count({ where: { imageUrl: asset.publicUrl } }),
+            prisma.promoPopup.count({ where: { imageUrl: asset.publicUrl } })
+        ]);
 
-        if (asset._count.accommodations > 0 || asset._count.galleryImages > 0 || hotelRefs > 0) {
+        if (
+            asset._count.accommodations > 0 ||
+            asset._count.galleryImages > 0 ||
+            asset._count.destinationImages > 0 ||
+            asset._count.blogPosts > 0 ||
+            hotelRefs > 0 ||
+            destRefs > 0 ||
+            blogUrlRefs > 0 ||
+            sectionRefs > 0 ||
+            promoRefs > 0
+        ) {
             return next(new AppError(
                 409,
                 'MEDIA_IN_USE',

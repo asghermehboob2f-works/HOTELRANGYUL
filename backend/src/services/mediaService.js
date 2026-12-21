@@ -48,7 +48,29 @@ function safeResolveStorageFile(filename) {
     return full;
 }
 
-const ALLOWED_ROLES = new Set(['hero', 'cover', 'homepage_card', 'room', 'gallery', 'general']);
+const ALLOWED_ROLES = new Set(['hero', 'cover', 'homepage_card', 'room', 'gallery', 'section', 'general']);
+
+const TOURISM_SCOPE_GROUPS = new Set(['guides', 'destinations', 'blog', 'promotions']);
+
+function getTourismStorageDir(scopeGroup, scopeSlug, role) {
+    if (!TOURISM_SCOPE_GROUPS.has(scopeGroup)) {
+        scopeGroup = 'general';
+    }
+    const safeRole = ALLOWED_ROLES.has(role) ? role : 'general';
+    const dir = path.join(env.STORAGE_ABS_ROOT, 'tourism', scopeGroup, scopeSlug, safeRole);
+    fs.mkdirSync(dir, { recursive: true });
+    return dir;
+}
+
+function isManagedStorageFile(filePath) {
+    if (!filePath) return false;
+    const resolved = path.resolve(filePath);
+    return (
+        resolved.startsWith(path.resolve(getOptimizedDir())) ||
+        resolved.startsWith(path.resolve(getPropertiesStorageDir())) ||
+        resolved.startsWith(path.resolve(path.join(env.STORAGE_ABS_ROOT, 'tourism')))
+    );
+}
 
 async function encodeAndWriteImage({ buffer, isWebp, outExt, destPath }) {
     let pipeline = sharp(buffer, { failOn: 'none', animated: isWebp }).rotate();
@@ -76,7 +98,7 @@ function safeUnlinkManagedFile(filePath) {
     fs.rmSync(filePath, { force: true, maxRetries: 5, retryDelay: 50 });
 }
 
-async function processAndSaveImage({ buffer, originalName, altText = '', hotelId = null, role = 'general', adminId, ipAddress }) {
+async function processAndSaveImage({ buffer, originalName, altText = '', hotelId = null, role = 'general', scope = null, scopeGroup = null, scopeSlug = null, adminId, ipAddress }) {
     const sig = detectImageSignature(buffer);
     if (!sig) {
         throw new AppError(400, 'INVALID_IMAGE_SIGNATURE', 'File content does not match an allowed image format (JPEG, PNG, WebP)');
@@ -101,6 +123,10 @@ async function processAndSaveImage({ buffer, originalName, altText = '', hotelId
         fs.mkdirSync(roleDir, { recursive: true });
         destPath = path.resolve(roleDir, filename);
         publicUrl = `/uploads/properties/${verifiedHotel.slug}/${safeRole}/${filename}`;
+    } else if (scope === 'tourism' && scopeGroup && scopeSlug) {
+        const roleDir = getTourismStorageDir(scopeGroup, scopeSlug, safeRole);
+        destPath = path.resolve(roleDir, filename);
+        publicUrl = `/uploads/tourism/${scopeGroup}/${scopeSlug}/${safeRole}/${filename}`;
     } else {
         destPath = safeResolveStorageFile(filename);
         publicUrl = `/uploads/${filename}`;
@@ -117,6 +143,9 @@ async function processAndSaveImage({ buffer, originalName, altText = '', hotelId
         data: {
             hotelId: verifiedHotel ? verifiedHotel.id : null,
             role: safeRole,
+            scope: scope || null,
+            scopeGroup: scopeGroup || null,
+            scopeSlug: scopeSlug || null,
             filename,
             originalName: path.basename(originalName || filename).slice(0, 200),
             mimeType: outExt === 'png' ? 'image/png' : 'image/webp',
@@ -134,7 +163,7 @@ async function processAndSaveImage({ buffer, originalName, altText = '', hotelId
         action: 'MEDIA_UPLOADED',
         resourceType: 'media_asset',
         resourceId: asset.id,
-        changes: { filename, originalName: asset.originalName, sizeBytes: asset.sizeBytes, hotelId: verifiedHotel?.id || null, role: safeRole },
+        changes: { filename, originalName: asset.originalName, sizeBytes: asset.sizeBytes, hotelId: verifiedHotel?.id || null, role: safeRole, scope, scopeGroup, scopeSlug },
         ipAddress
     });
 
@@ -165,6 +194,11 @@ async function replaceImage({ assetId, buffer, originalName, altText, adminId, i
             newDestPath = path.resolve(roleDir, newFilename);
             newPublicUrl = `/uploads/properties/${hotel.slug}/${safeRole}/${newFilename}`;
         }
+    } else if (existing.scope === 'tourism' && existing.scopeGroup && existing.scopeSlug) {
+        const safeRole = ALLOWED_ROLES.has(existing.role) ? existing.role : 'general';
+        const roleDir = getTourismStorageDir(existing.scopeGroup, existing.scopeSlug, safeRole);
+        newDestPath = path.resolve(roleDir, newFilename);
+        newPublicUrl = `/uploads/tourism/${existing.scopeGroup}/${existing.scopeSlug}/${safeRole}/${newFilename}`;
     }
     if (!newDestPath) {
         newDestPath = safeResolveStorageFile(newFilename);
@@ -201,7 +235,7 @@ async function replaceImage({ assetId, buffer, originalName, altText, adminId, i
         action: 'MEDIA_REPLACED',
         resourceType: 'media_asset',
         resourceId: assetId,
-        changes: { oldFilename: existing.filename, newFilename },
+        changes: { oldFilename: existing.filename, newFilename, scope: existing.scope, scopeGroup: existing.scopeGroup, scopeSlug: existing.scopeSlug },
         ipAddress
     });
 
@@ -243,35 +277,67 @@ function collectOrphanedInDir(dirPath, dirLabel, allDbFilenames, out) {
 async function findUnusedAndOrphanedMedia() {
     const optimizedDir = getOptimizedDir();
     const tempDir = getTemporaryDir();
+    const tourismDir = path.join(env.STORAGE_ABS_ROOT, 'tourism');
 
-    const hotels = await prisma.hotel.findMany({
-        select: { mainImageUrl: true, coverImageUrl: true, homepageImageUrl: true }
-    });
-    const referencedHotelUrls = [];
+    const [hotels, destinations, blogPosts, contentSections, promoPopups] = await Promise.all([
+        prisma.hotel.findMany({
+            select: { mainImageUrl: true, coverImageUrl: true, homepageImageUrl: true }
+        }),
+        prisma.destination.findMany({
+            select: { heroImageUrl: true }
+        }),
+        prisma.blogPost.findMany({
+            select: { heroImageUrl: true }
+        }),
+        prisma.contentSection.findMany({
+            select: { imageUrl: true }
+        }),
+        prisma.promoPopup.findMany({
+            select: { imageUrl: true }
+        })
+    ]);
+
+    const referencedUrls = new Set();
     for (const h of hotels) {
-        if (h.mainImageUrl && h.mainImageUrl.startsWith('/uploads/')) referencedHotelUrls.push(h.mainImageUrl);
-        if (h.coverImageUrl && h.coverImageUrl.startsWith('/uploads/')) referencedHotelUrls.push(h.coverImageUrl);
-        if (h.homepageImageUrl && h.homepageImageUrl.startsWith('/uploads/')) referencedHotelUrls.push(h.homepageImageUrl);
+        if (h.mainImageUrl && h.mainImageUrl.startsWith('/uploads/')) referencedUrls.add(h.mainImageUrl);
+        if (h.coverImageUrl && h.coverImageUrl.startsWith('/uploads/')) referencedUrls.add(h.coverImageUrl);
+        if (h.homepageImageUrl && h.homepageImageUrl.startsWith('/uploads/')) referencedUrls.add(h.homepageImageUrl);
     }
+    for (const d of destinations) {
+        if (d.heroImageUrl && d.heroImageUrl.startsWith('/uploads/')) referencedUrls.add(d.heroImageUrl);
+    }
+    for (const b of blogPosts) {
+        if (b.heroImageUrl && b.heroImageUrl.startsWith('/uploads/')) referencedUrls.add(b.heroImageUrl);
+    }
+    for (const c of contentSections) {
+        if (c.imageUrl && c.imageUrl.startsWith('/uploads/')) referencedUrls.add(c.imageUrl);
+    }
+    for (const p of promoPopups) {
+        if (p.imageUrl && p.imageUrl.startsWith('/uploads/')) referencedUrls.add(p.imageUrl);
+    }
+    const referencedUrlList = Array.from(referencedUrls);
 
-    // 1. Uploaded DB media assets not linked to any hotel field, accommodation, or gallery entry
+    // 1. Uploaded DB media assets not linked to any hotel, tourism, accommodation, or gallery entry
     const unusedAssets = await prisma.mediaAsset.findMany({
         where: {
             publicUrl: { startsWith: '/uploads/' },
             accommodations: { none: {} },
             galleryImages: { none: {} },
-            ...(referencedHotelUrls.length ? { NOT: { publicUrl: { in: referencedHotelUrls } } } : {})
+            destinationImages: { none: {} },
+            blogPosts: { none: {} },
+            ...(referencedUrlList.length ? { NOT: { publicUrl: { in: referencedUrlList } } } : {})
         },
         orderBy: { createdAt: 'desc' }
     });
 
-    // 2. Orphaned files on disk in storage/optimized or temporary with no matching DB record
+    // 2. Orphaned files on disk in storage/optimized, tourism, or temporary with no matching DB record
     const allDbFilenames = new Set(
         (await prisma.mediaAsset.findMany({ select: { filename: true } })).map((a) => a.filename)
     );
 
     const orphanedFiles = [];
     collectOrphanedInDir(optimizedDir, 'optimized', allDbFilenames, orphanedFiles);
+    collectOrphanedInDir(tourismDir, 'tourism', allDbFilenames, orphanedFiles);
     collectOrphanedInDir(tempDir, 'temporary', null, orphanedFiles);
 
     return {

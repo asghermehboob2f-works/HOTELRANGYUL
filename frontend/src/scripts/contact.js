@@ -13,6 +13,7 @@ document.addEventListener('DOMContentLoaded', function() {
     initMapInteractions();
     initFormValidation();
     initCharacterCounter();
+    prefillFromRedirect();
     
     // Set current year in footer
     document.getElementById('current-year').textContent = new Date().getFullYear();
@@ -20,6 +21,25 @@ document.addEventListener('DOMContentLoaded', function() {
     // Generate reference ID for modal
     generateReferenceId();
 });
+
+function prefillFromRedirect() {
+    try {
+        const raw = sessionStorage.getItem('rangyul_prefill_enquiry');
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        sessionStorage.removeItem('rangyul_prefill_enquiry');
+        const setVal = (id, val) => { const el = document.getElementById(id); if (el && val) el.value = val; };
+        setVal('name', data.name);
+        setVal('email', data.email);
+        setVal('phone', data.phone);
+        setVal('guests', data.guests);
+        setVal('subject', data.subject || 'other');
+        setVal('message', data.message);
+        const countEl = document.getElementById('charCount');
+        const msgEl = document.getElementById('message');
+        if (countEl && msgEl) countEl.textContent = String(msgEl.value.length);
+    } catch { /* ignore */ }
+}
 
 // ============================================
 // ENHANCED CONTACT FORM HANDLING

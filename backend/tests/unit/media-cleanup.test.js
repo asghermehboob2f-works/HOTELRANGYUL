@@ -26,8 +26,16 @@ test('processAndSaveImage, replaceImage, and cleanupUnusedAndOrphanedMedia manag
     const origDelete = prisma.mediaAsset.delete;
     const origAuditCreate = prisma.auditLog.create;
     const origHotelFindMany = prisma.hotel.findMany;
+    const origDestFindMany = prisma.destination.findMany;
+    const origBlogFindMany = prisma.blogPost.findMany;
+    const origSectionFindMany = prisma.contentSection.findMany;
+    const origPromoFindMany = prisma.promoPopup.findMany;
 
     prisma.hotel.findMany = async () => [];
+    prisma.destination.findMany = async () => [];
+    prisma.blogPost.findMany = async () => [];
+    prisma.contentSection.findMany = async () => [];
+    prisma.promoPopup.findMany = async () => [];
     prisma.auditLog.create = async () => ({});
     prisma.mediaAsset.create = async ({ data }) => {
         const rec = { id: '11111111-1111-4111-8111-111111111111', ...data };
@@ -92,5 +100,9 @@ test('processAndSaveImage, replaceImage, and cleanupUnusedAndOrphanedMedia manag
         prisma.mediaAsset.delete = origDelete;
         prisma.auditLog.create = origAuditCreate;
         prisma.hotel.findMany = origHotelFindMany;
+        prisma.destination.findMany = origDestFindMany;
+        prisma.blogPost.findMany = origBlogFindMany;
+        prisma.contentSection.findMany = origSectionFindMany;
+        prisma.promoPopup.findMany = origPromoFindMany;
     }
 });

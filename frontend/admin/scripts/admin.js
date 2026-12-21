@@ -2,7 +2,7 @@ import { apiRequest, setCsrfToken } from '../services/api.js';
 import { esc, renderPropertiesList, renderPropertyDetail } from './propertyView.js';
 import { renderContactsView } from './contactsView.js';
 import {
-    renderDestinationsView,
+    renderExploreKargilHub,
     renderBlogView,
     renderTaxiView,
     renderB2BView,
@@ -130,7 +130,7 @@ async function loadTab(tab) {
         else if (tab === 'properties') await renderPropertiesSection();
         else if (tab === 'homepage') await renderHomepage();
         else if (tab === 'contacts') await renderContactsView(tabContent, showToast, refreshUnreadBadge);
-        else if (tab === 'destinations') await renderDestinationsView(tabContent, showToast);
+        else if (tab === 'destinations') await renderExploreKargilHub(tabContent, showToast);
         else if (tab === 'blog') await renderBlogView(tabContent, showToast);
         else if (tab === 'taxi') await renderTaxiView(tabContent, showToast);
         else if (tab === 'b2b') await renderB2BView(tabContent, showToast, refreshUnreadBadge);
@@ -503,7 +503,8 @@ async function renderMediaLibrary() {
     async function load() {
         const params = new URLSearchParams({ limit: '50', usage: filterState.usage, role: filterState.role });
         if (filterState.q) params.set('q', filterState.q);
-        if (filterState.hotelId) params.set('hotelId', filterState.hotelId);
+        if (filterState.hotelId === 'tourism') params.set('scope', 'tourism');
+        else if (filterState.hotelId) params.set('hotelId', filterState.hotelId);
 
         const [media, unusedReport, hotels] = await Promise.all([
             apiRequest(`/admin/media?${params.toString()}`),
@@ -556,9 +557,10 @@ async function renderMediaLibrary() {
             <div class="card">
                 <form id="mediaFilterForm" class="form-row" style="align-items:end;margin-bottom:14px;">
                     <div class="field"><label>Search Filename / Alt Text</label><input id="mfSearch" value="${esc(filterState.q)}" placeholder="Search..."></div>
-                    <div class="field"><label>Property</label>
+                    <div class="field"><label>Property / Scope</label>
                         <select id="mfHotel">
-                            <option value="">All Properties</option>
+                            <option value="">All Properties &amp; Tourism</option>
+                            <option value="tourism" ${filterState.hotelId === 'tourism' ? 'selected' : ''}>Explore Kargil / Tourism</option>
                             ${hotels.map((h) => `<option value="${esc(h.id)}" ${filterState.hotelId === h.id ? 'selected' : ''}>${esc(h.name)}</option>`).join('')}
                         </select>
                     </div>

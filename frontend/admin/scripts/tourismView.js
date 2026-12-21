@@ -146,10 +146,15 @@ export async function renderDestinationsView(tabContent, showToast) {
             try {
                 let heroImageUrl = document.getElementById('dHeroUrl').value.trim() || null;
                 const file = document.getElementById('dHeroFile').files[0];
+                const destSlug = editing ? editing.slug : document.getElementById('dSlug').value.trim();
                 if (file) {
                     const fd = new FormData();
                     fd.append('image', file);
                     fd.append('altText', document.getElementById('dName').value.trim());
+                    fd.append('scope', 'tourism');
+                    fd.append('scopeGroup', 'destinations');
+                    fd.append('scopeSlug', destSlug || 'general');
+                    fd.append('role', 'hero');
                     const asset = await apiRequest('/admin/media/upload', { method: 'POST', body: fd, isFormData: true });
                     heroImageUrl = asset.publicUrl;
                 }
@@ -195,6 +200,10 @@ export async function renderDestinationsView(tabContent, showToast) {
                 const fd = new FormData();
                 fd.append('image', file);
                 fd.append('altText', document.getElementById('dgCaption').value.trim() || editing.name);
+                fd.append('scope', 'tourism');
+                fd.append('scopeGroup', 'destinations');
+                fd.append('scopeSlug', editing.slug);
+                fd.append('role', 'gallery');
                 const asset = await apiRequest('/admin/media/upload', { method: 'POST', body: fd, isFormData: true });
                 await apiRequest(`/admin/destinations/${editing.id}/images`, {
                     method: 'POST',
@@ -359,10 +368,15 @@ export async function renderBlogView(tabContent, showToast) {
                 let heroImageUrl = document.getElementById('bpImgUrl').value.trim() || null;
                 let coverAssetId = editing?.coverAssetId || null;
                 const file = document.getElementById('bpImgFile').files[0];
+                const postSlug = editing ? editing.slug : document.getElementById('bpSlug').value.trim();
                 if (file) {
                     const fd = new FormData();
                     fd.append('image', file);
                     fd.append('altText', document.getElementById('bpTitle').value.trim());
+                    fd.append('scope', 'tourism');
+                    fd.append('scopeGroup', 'blog');
+                    fd.append('scopeSlug', postSlug || 'general');
+                    fd.append('role', 'cover');
                     const asset = await apiRequest('/admin/media/upload', { method: 'POST', body: fd, isFormData: true });
                     coverAssetId = asset.id;
                     heroImageUrl = asset.publicUrl;
@@ -816,6 +830,10 @@ export async function renderPromotionsView(tabContent, showToast) {
                     const fd = new FormData();
                     fd.append('image', file);
                     fd.append('altText', document.getElementById('prTitle').value.trim());
+                    fd.append('scope', 'tourism');
+                    fd.append('scopeGroup', 'promotions');
+                    fd.append('scopeSlug', 'banner');
+                    fd.append('role', 'cover');
                     const asset = await apiRequest('/admin/media/upload', { method: 'POST', body: fd, isFormData: true });
                     imageUrl = asset.publicUrl;
                 }
@@ -872,3 +890,387 @@ export async function renderPromotionsView(tabContent, showToast) {
 
     await load();
 }
+
+
+// ===========================================================================
+// 6. EXPLORE KARGIL HUB (Guide Pages & Photos + Destinations Sub-tabs)
+// ===========================================================================
+const GUIDE_PAGES_META = [
+    { slug: 'explore-kargil', label: 'Explore Kargil Hub' },
+    { slug: 'suru-valley-travel-guide', label: 'Suru Valley Guide' },
+    { slug: 'kargil-to-zanskar', label: 'Kargil to Zanskar' },
+    { slug: 'apricot-blossom-kargil', label: 'Apricot Blossom' },
+    { slug: 'autumn-in-kargil', label: 'Autumn in Kargil' },
+    { slug: 'hunderman-loc-village', label: 'LOC Hunderman' },
+    { slug: 'taxi-services-kargil', label: 'Taxi & Transport Page' },
+    { slug: 'b2b-partnership', label: 'B2B Partnerships Page' }
+];
+
+const GUIDE_SECTION_LABELS = {
+    quick_facts: 'Quick Facts Strip (Label: Value | Label: Value)',
+    overview: 'Main Overview & Story',
+    itinerary: 'Suggested Itineraries / Highlights',
+    advisory: 'Travel Advisory & Permissions',
+    stay_cta: 'Bottom Stay CTA Banner'
+};
+
+export async function renderGuidePagesView(tabContent, showToast) {
+    let selectedSlug = 'explore-kargil';
+    let activeSubTab = 'seo-hero'; // 'seo-hero' | 'sections' | 'gallery'
+
+    async function load() {
+        const [pages, gallery] = await Promise.all([
+            apiRequest('/admin/pages'),
+            apiRequest(`/admin/gallery?category=${encodeURIComponent(`guide_${selectedSlug}`)}`)
+        ]);
+
+        const page = pages.find((p) => p.slug === selectedSlug);
+        const sections = page?.sections || [];
+        const heroSec = sections.find((s) => s.sectionKey === 'hero') || {};
+        const editableKeys = ['quick_facts', 'overview', 'itinerary', 'advisory', 'stay_cta'];
+
+        tabContent.innerHTML = `
+            <div class="card" style="margin-bottom:16px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+                    <div class="field" style="min-width:260px;margin:0;">
+                        <label>Select Explore Kargil Page</label>
+                        <select id="guidePageSelector">
+                            ${GUIDE_PAGES_META.map((g) => `<option value="${esc(g.slug)}" ${g.slug === selectedSlug ? 'selected' : ''}>${esc(g.label)} (/${esc(g.slug)})</option>`).join('')}
+                        </select>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <button type="button" class="btn btn-sm ${activeSubTab === 'seo-hero' ? 'btn-primary' : 'btn-ghost'} gp-subtab" data-sub="seo-hero">SEO &amp; Hero</button>
+                        <button type="button" class="btn btn-sm ${activeSubTab === 'sections' ? 'btn-primary' : 'btn-ghost'} gp-subtab" data-sub="sections">Content Sections</button>
+                        <button type="button" class="btn btn-sm ${activeSubTab === 'gallery' ? 'btn-primary' : 'btn-ghost'} gp-subtab" data-sub="gallery">Photo Gallery (${gallery.length})</button>
+                        <a href="/${esc(selectedSlug)}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">View Live Page</a>
+                    </div>
+                </div>
+            </div>
+
+            ${!page ? '<div class="alert alert-error">Page record not found in database. Run seed script to initialize.</div>' : ''}
+
+            ${page && activeSubTab === 'seo-hero' ? `
+                <div class="card">
+                    <h3 style="margin-bottom:12px;">SEO Metadata</h3>
+                    <form id="gpSeoForm" class="stack-form">
+                        <div class="field"><label>SEO Page Title *</label><input id="gpSeoTitle" required value="${esc(page.title)}"></div>
+                        <div class="field"><label>SEO Meta Description *</label><textarea id="gpSeoDesc" rows="2" required>${esc(page.metaDescription)}</textarea></div>
+                        <button type="submit" class="btn btn-primary btn-sm">Save SEO Metadata</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <h3 style="margin-bottom:12px;">Hero Banner &amp; Background Photo</h3>
+                    <form id="gpHeroForm" class="stack-form">
+                        <div class="form-row">
+                            <div class="field"><label>Hero Heading (H1)</label><input id="gpHeroHeading" value="${esc(heroSec.heading || '')}"></div>
+                            <div class="field"><label>Hero Subtitle</label><input id="gpHeroSub" value="${esc(heroSec.subheading || '')}"></div>
+                        </div>
+                        <div class="form-row">
+                            <div class="field"><label>Primary CTA Button Label</label><input id="gpHeroCtaLbl" value="${esc(heroSec.ctaLabel || '')}"></div>
+                            <div class="field"><label>Primary CTA Link</label><input id="gpHeroCtaUrl" value="${esc(heroSec.ctaUrl || '')}"></div>
+                        </div>
+                        <div class="form-row" style="align-items:end;">
+                            <div class="field"><label>Hero Background Image URL</label><input id="gpHeroImgUrl" value="${esc(heroSec.imageUrl || '')}" placeholder="/uploads/tourism/guides/..."></div>
+                            <div class="field"><label>Upload / Replace Hero Photo</label><input type="file" id="gpHeroFile" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"></div>
+                        </div>
+                        ${heroSec.imageUrl ? `<div style="margin-bottom:10px;"><img src="${esc(heroSec.imageUrl)}" alt="Hero preview" style="max-height:140px;border-radius:8px;border:1px solid var(--border);"></div>` : ''}
+                        <button type="submit" class="btn btn-primary btn-sm">Save Hero Banner</button>
+                    </form>
+                </div>
+            ` : ''}
+
+            ${page && activeSubTab === 'sections' ? `
+                ${editableKeys.map((key, idx) => {
+                    const sec = sections.find((s) => s.sectionKey === key) || { sectionKey: key, sectionType: 'standard', sortOrder: idx + 2, isPublished: true };
+                    return `
+                        <div class="card">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                                <h3>${esc(GUIDE_SECTION_LABELS[key] || key)}</h3>
+                                <span class="badge ${sec.isPublished !== false ? 'badge-ok' : 'badge-muted'}">${sec.isPublished !== false ? 'Published' : 'Hidden'}</span>
+                            </div>
+                            <form class="stack-form gp-sec-form" data-key="${esc(key)}" data-type="${esc(sec.sectionType || 'standard')}" data-order="${sec.sortOrder ?? (idx + 2)}">
+                                <div class="form-row">
+                                    <div class="field"><label>Heading</label><input class="sec-heading" value="${esc(sec.heading || '')}"></div>
+                                    <div class="field"><label>Subheading</label><input class="sec-sub" value="${esc(sec.subheading || '')}"></div>
+                                </div>
+                                ${key !== 'stay_cta' ? `
+                                    <div class="field">
+                                        <label>Body Content (supports ## headings, - bullets, **bold**)</label>
+                                        <textarea class="sec-body" rows="${key === 'quick_facts' ? 2 : 6}">${esc(sec.body || '')}</textarea>
+                                    </div>
+                                ` : `
+                                    <div class="form-row">
+                                        <div class="field"><label>CTA Button Label</label><input class="sec-cta-lbl" value="${esc(sec.ctaLabel || '')}"></div>
+                                        <div class="field"><label>CTA Button URL</label><input class="sec-cta-url" value="${esc(sec.ctaUrl || '')}"></div>
+                                    </div>
+                                `}
+                                ${key !== 'quick_facts' && key !== 'stay_cta' ? `
+                                    <div class="form-row" style="align-items:end;">
+                                        <div class="field"><label>Optional Section Image URL</label><input class="sec-img-url" value="${esc(sec.imageUrl || '')}"></div>
+                                        <div class="field"><label>Upload Section Photo</label><input type="file" class="sec-img-file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"></div>
+                                    </div>
+                                ` : ''}
+                                <div style="display:flex;gap:14px;align-items:center;">
+                                    <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.88rem;"><input type="checkbox" class="sec-pub" ${sec.isPublished !== false ? 'checked' : ''}> Published</label>
+                                    <button type="submit" class="btn btn-primary btn-sm">Save Section</button>
+                                </div>
+                            </form>
+                        </div>
+                    `;
+                }).join('')}
+            ` : ''}
+
+            ${page && activeSubTab === 'gallery' ? `
+                <div class="card">
+                    <h3 style="margin-bottom:10px;">Upload Photos to ${esc(GUIDE_PAGES_META.find((g) => g.slug === selectedSlug)?.label || selectedSlug)}</h3>
+                    <form id="gpGalleryUploadForm" class="form-row" style="align-items:end;margin-bottom:16px;">
+                        <div class="field"><label>Select Photo(s) *</label><input type="file" id="gpGalFiles" multiple accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" required></div>
+                        <div class="field"><label>Title / Caption</label><input id="gpGalCaption" placeholder="e.g. Suru Valley sunrise"></div>
+                        <div><button type="submit" class="btn btn-primary btn-sm">Upload Photo(s)</button></div>
+                    </form>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;">
+                        ${gallery.map((item, i) => `
+                            <div style="border:1px solid var(--border);border-radius:10px;overflow:hidden;background:var(--surface-2);">
+                                <img src="${esc(item.mediaAsset?.publicUrl)}" alt="${esc(item.title)}" style="width:100%;height:140px;object-fit:cover;display:block;">
+                                <div style="padding:10px;font-size:0.85rem;">
+                                    <input type="text" class="gp-gal-cap-input" data-id="${esc(item.id)}" value="${esc(item.caption || item.title || '')}" style="width:100%;margin-bottom:8px;padding:5px 8px;font-size:0.82rem;">
+                                    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                                        <button type="button" class="btn btn-ghost btn-sm gp-gal-save" data-id="${esc(item.id)}">Save</button>
+                                        <button type="button" class="btn btn-ghost btn-sm gp-gal-move" data-id="${esc(item.id)}" data-dir="-1" ${i === 0 ? 'disabled' : ''}>&uarr;</button>
+                                        <button type="button" class="btn btn-ghost btn-sm gp-gal-move" data-id="${esc(item.id)}" data-dir="1" ${i === gallery.length - 1 ? 'disabled' : ''}>&darr;</button>
+                                        <button type="button" class="btn btn-ghost btn-sm gp-gal-toggle" data-id="${esc(item.id)}" data-pub="${!item.isPublished}">${item.isPublished ? 'Hide' : 'Show'}</button>
+                                        <button type="button" class="btn btn-danger btn-sm gp-gal-del" data-id="${esc(item.id)}">Delete</button>
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('') || '<p style="color:var(--muted);">No gallery photos uploaded for this guide page yet.</p>'}
+                    </div>
+                </div>
+            ` : ''}
+        `;
+
+        document.getElementById('guidePageSelector')?.addEventListener('change', (e) => {
+            selectedSlug = e.target.value;
+            load();
+        });
+
+        tabContent.querySelectorAll('.gp-subtab').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                activeSubTab = btn.dataset.sub;
+                load();
+            });
+        });
+
+        document.getElementById('gpSeoForm')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                await apiRequest(`/admin/pages/${page.id}`, {
+                    method: 'PATCH',
+                    body: {
+                        title: document.getElementById('gpSeoTitle').value.trim(),
+                        metaDescription: document.getElementById('gpSeoDesc').value.trim()
+                    }
+                });
+                showToast('SEO metadata saved');
+                load();
+            } catch (err) {
+                showToast(err.message, true);
+            }
+        });
+
+        document.getElementById('gpHeroForm')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                let imageUrl = document.getElementById('gpHeroImgUrl').value.trim() || null;
+                const file = document.getElementById('gpHeroFile').files[0];
+                if (file) {
+                    const fd = new FormData();
+                    fd.append('image', file);
+                    fd.append('altText', document.getElementById('gpHeroHeading').value.trim() || selectedSlug);
+                    fd.append('scope', 'tourism');
+                    fd.append('scopeGroup', 'guides');
+                    fd.append('scopeSlug', selectedSlug);
+                    fd.append('role', 'hero');
+                    const asset = await apiRequest('/admin/media/upload', { method: 'POST', body: fd, isFormData: true });
+                    imageUrl = asset.publicUrl;
+                }
+                await apiRequest('/admin/content', {
+                    method: 'POST',
+                    body: {
+                        pageId: page.id,
+                        sectionKey: 'hero',
+                        sectionType: 'hero',
+                        heading: document.getElementById('gpHeroHeading').value.trim() || null,
+                        subheading: document.getElementById('gpHeroSub').value.trim() || null,
+                        ctaLabel: document.getElementById('gpHeroCtaLbl').value.trim() || null,
+                        ctaUrl: document.getElementById('gpHeroCtaUrl').value.trim() || null,
+                        imageUrl,
+                        sortOrder: 1,
+                        isPublished: true
+                    }
+                });
+                showToast('Hero banner saved');
+                load();
+            } catch (err) {
+                showToast(err.message, true);
+            }
+        });
+
+        tabContent.querySelectorAll('.gp-sec-form').forEach((form) => {
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                try {
+                    const key = form.dataset.key;
+                    let imageUrl = form.querySelector('.sec-img-url')?.value.trim() || null;
+                    const file = form.querySelector('.sec-img-file')?.files[0];
+                    if (file) {
+                        const fd = new FormData();
+                        fd.append('image', file);
+                        fd.append('altText', form.querySelector('.sec-heading').value.trim() || key);
+                        fd.append('scope', 'tourism');
+                        fd.append('scopeGroup', 'guides');
+                        fd.append('scopeSlug', selectedSlug);
+                        fd.append('role', 'section');
+                        const asset = await apiRequest('/admin/media/upload', { method: 'POST', body: fd, isFormData: true });
+                        imageUrl = asset.publicUrl;
+                    }
+                    await apiRequest('/admin/content', {
+                        method: 'POST',
+                        body: {
+                            pageId: page.id,
+                            sectionKey: key,
+                            sectionType: form.dataset.type || 'standard',
+                            heading: form.querySelector('.sec-heading')?.value.trim() || null,
+                            subheading: form.querySelector('.sec-sub')?.value.trim() || null,
+                            body: form.querySelector('.sec-body')?.value.trim() || null,
+                            ctaLabel: form.querySelector('.sec-cta-lbl')?.value.trim() || null,
+                            ctaUrl: form.querySelector('.sec-cta-url')?.value.trim() || null,
+                            imageUrl,
+                            sortOrder: Number(form.dataset.order || 2),
+                            isPublished: form.querySelector('.sec-pub')?.checked ?? true
+                        }
+                    });
+                    showToast(`Section "${key}" updated`);
+                    load();
+                } catch (err) {
+                    showToast(err.message, true);
+                }
+            });
+        });
+
+        document.getElementById('gpGalleryUploadForm')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const files = Array.from(document.getElementById('gpGalFiles').files || []);
+            if (!files.length) return;
+            const caption = document.getElementById('gpGalCaption').value.trim();
+            try {
+                let order = gallery.length;
+                for (const file of files) {
+                    const fd = new FormData();
+                    fd.append('image', file);
+                    fd.append('altText', caption || selectedSlug);
+                    fd.append('scope', 'tourism');
+                    fd.append('scopeGroup', 'guides');
+                    fd.append('scopeSlug', selectedSlug);
+                    fd.append('role', 'gallery');
+                    const asset = await apiRequest('/admin/media/upload', { method: 'POST', body: fd, isFormData: true });
+                    await apiRequest('/admin/gallery', {
+                        method: 'POST',
+                        body: {
+                            hotelId: null,
+                            mediaAssetId: asset.id,
+                            title: caption || file.name.replace(/\.[^.]+$/, ''),
+                            caption: caption || null,
+                            category: `guide_${selectedSlug}`,
+                            sortOrder: order++,
+                            isPublished: true
+                        }
+                    });
+                }
+                showToast(`Uploaded ${files.length} photo(s)`);
+                load();
+            } catch (err) {
+                showToast(err.message, true);
+            }
+        });
+
+        tabContent.querySelectorAll('.gp-gal-save').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                const input = tabContent.querySelector(`.gp-gal-cap-input[data-id="${btn.dataset.id}"]`);
+                const val = input ? input.value.trim() : '';
+                await apiRequest(`/admin/gallery/${btn.dataset.id}`, {
+                    method: 'PATCH',
+                    body: { title: val || 'Kargil Tourism', caption: val || null }
+                });
+                showToast('Photo caption saved');
+                load();
+            });
+        });
+
+        tabContent.querySelectorAll('.gp-gal-toggle').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                await apiRequest(`/admin/gallery/${btn.dataset.id}`, {
+                    method: 'PATCH',
+                    body: { isPublished: btn.dataset.pub === 'true' }
+                });
+                showToast('Photo visibility updated');
+                load();
+            });
+        });
+
+        tabContent.querySelectorAll('.gp-gal-move').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                const idx = gallery.findIndex((g) => g.id === btn.dataset.id);
+                const dir = Number(btn.dataset.dir);
+                const swapIdx = idx + dir;
+                if (idx < 0 || swapIdx < 0 || swapIdx >= gallery.length) return;
+                const reordered = [...gallery];
+                [reordered[idx], reordered[swapIdx]] = [reordered[swapIdx], reordered[idx]];
+                await apiRequest('/admin/gallery/reorder', {
+                    method: 'PATCH',
+                    body: { items: reordered.map((g, i) => ({ id: g.id, sortOrder: i })) }
+                });
+                load();
+            });
+        });
+
+        tabContent.querySelectorAll('.gp-gal-del').forEach((btn) => {
+            btn.addEventListener('click', async () => {
+                if (!confirm('Delete this gallery photo permanently?')) return;
+                await apiRequest(`/admin/gallery/${btn.dataset.id}`, { method: 'DELETE' });
+                showToast('Photo deleted');
+                load();
+            });
+        });
+    }
+
+    await load();
+}
+
+export async function renderExploreKargilHub(tabContent, showToast) {
+    let subMode = 'destinations'; // 'destinations' | 'guides'
+
+    async function renderHub() {
+        tabContent.innerHTML = `
+            <div class="card" style="padding:12px 16px;margin-bottom:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                <strong style="margin-right:8px;">Explore Kargil Manager:</strong>
+                <button type="button" class="btn btn-sm ${subMode === 'destinations' ? 'btn-primary' : 'btn-ghost'}" id="ekSubDest">Tourist Destinations</button>
+                <button type="button" class="btn btn-sm ${subMode === 'guides' ? 'btn-primary' : 'btn-ghost'}" id="ekSubGuides">Guide Pages &amp; Photos</button>
+            </div>
+            <div id="ekHubBody"></div>
+        `;
+        document.getElementById('ekSubDest').addEventListener('click', () => { subMode = 'destinations'; renderHub(); });
+        document.getElementById('ekSubGuides').addEventListener('click', () => { subMode = 'guides'; renderHub(); });
+
+        const body = document.getElementById('ekHubBody');
+        if (subMode === 'destinations') {
+            await renderDestinationsView(body, showToast);
+        } else {
+            await renderGuidePagesView(body, showToast);
+        }
+    }
+
+    await renderHub();
+}
+

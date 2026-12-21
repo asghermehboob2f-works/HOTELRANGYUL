@@ -49,7 +49,7 @@
   }
   </script>
 </head>
-<body>
+<body data-cms-page="explore-kargil">
   <header class="header">
     <div class="nav-container">
       <a href="/" class="logo"><img src="/assets/images/logo.png" alt="Rangyul Group of Hotels Logo" class="logo-img"></a>
@@ -61,28 +61,47 @@
         <a href="/sky-line-hotel-kargil" class="nav-link">Sky Line Hotel</a>
         <a href="/zara-guest-house" class="nav-link">Zara Guest House</a>
         <div class="nav-dropdown">
-          <button type="button" class="nav-link nav-dropdown-toggle active" aria-expanded="false">Explore Kargil <i class="fas fa-chevron-down"></i></button>
-          <div class="nav-dropdown-menu">
-            <a href="/explore-kargil"><i class="fas fa-mountain"></i> Explore Kargil</a>
-            <a href="/suru-valley-travel-guide"><i class="fas fa-water"></i> Suru Valley Guide</a>
-            <a href="/kargil-to-zanskar"><i class="fas fa-route"></i> Kargil to Zanskar</a>
-            <a href="/apricot-blossom-kargil"><i class="fas fa-spa"></i> Apricot Blossom</a>
-            <a href="/autumn-in-kargil"><i class="fas fa-leaf"></i> Autumn in Kargil</a>
-            <a href="/hunderman-loc-village"><i class="fas fa-landmark"></i> LOC Hunderman</a>
-            <div class="nav-dropdown-divider"></div>
-            <a href="/taxi-services-kargil"><i class="fas fa-taxi"></i> Taxi &amp; Transport</a>
-            <a href="/blog"><i class="fas fa-newspaper"></i> Travel Blog &amp; Updates</a>
-            <a href="/b2b-partnership"><i class="fas fa-handshake"></i> B2B Partnerships</a>
+          <button type="button" class="nav-explore-btn active" aria-expanded="false" aria-haspopup="true" aria-controls="exploreKargilMenu">
+            <i class="fas fa-compass"></i>
+            <span>Explore Kargil</span>
+            <i class="fas fa-chevron-down" style="font-size:10px;transition:transform 0.25s ease;"></i>
+          </button>
+          <div class="nav-dropdown-menu grouped" id="exploreKargilMenu" role="menu">
+            <div class="nav-dropdown-group">
+              <div class="nav-dropdown-group-title"><i class="fas fa-map-marked-alt"></i> Tourist Destinations</div>
+              <div class="nav-dropdown-group-links">
+                <a href="/explore-kargil" role="menuitem"><i class="fas fa-mountain"></i> All Destinations Directory</a>
+                <a href="/suru-valley-travel-guide" role="menuitem"><i class="fas fa-water"></i> Suru Valley Complete Guide</a>
+                <a href="/kargil-to-zanskar" role="menuitem"><i class="fas fa-route"></i> Kargil to Zanskar (Padum)</a>
+                <a href="/hunderman-loc-village" role="menuitem"><i class="fas fa-landmark"></i> LOC Hunderman Heritage</a>
+              </div>
+            </div>
+            <div class="nav-dropdown-group">
+              <div class="nav-dropdown-group-title"><i class="fas fa-calendar-alt"></i> Seasonal Experiences</div>
+              <div class="nav-dropdown-group-links">
+                <a href="/apricot-blossom-kargil" role="menuitem"><i class="fas fa-spa"></i> Apricot Blossom (Mar–Apr)</a>
+                <a href="/autumn-in-kargil" role="menuitem"><i class="fas fa-leaf"></i> Autumn in Kargil (Oct–Nov)</a>
+              </div>
+            </div>
+            <div class="nav-dropdown-divider major"></div>
+            <div class="nav-dropdown-group">
+              <div class="nav-dropdown-group-title"><i class="fas fa-concierge-bell"></i> Travel Services</div>
+              <div class="nav-dropdown-group-links">
+                <a href="/taxi-services-kargil" role="menuitem"><i class="fas fa-taxi"></i> Taxi &amp; Transport Fares</a>
+                <a href="/blog" role="menuitem"><i class="fas fa-newspaper"></i> Travel Blog &amp; Road Updates</a>
+                <a href="/b2b-partnership" role="menuitem"><i class="fas fa-handshake"></i> B2B Travel Trade</a>
+              </div>
+            </div>
           </div>
         </div>
-        <a href="/contact" class="nav-link nav-cta" style="color:#000!important;-webkit-text-fill-color:#000!important;">Contact</a>
+        <a href="/contact" class="nav-link nav-cta">Contact</a>
       </nav>
       <button class="mobile-menu-toggle" aria-label="Toggle mobile menu"><span></span><span></span><span></span></button>
     </div>
   </header>
 
   <main>
-    <section class="tourism-hero" style="background-image:url('/assets/images/hero-1.jpg');">
+    <section class="tourism-hero" data-cms-section="hero" style="background-image:url('/assets/images/hero-1.jpg');">
       <div class="tourism-hero-inner">
         <nav class="tourism-breadcrumbs" aria-label="Breadcrumb">
           <a href="/">Home</a> <span>/</span> <span>Explore Kargil</span>
@@ -178,7 +197,17 @@
       </div>
     </section>
 
-    <section class="tourism-section alt-bg">
+    <section class="tourism-section" id="guideGallerySection" data-cms-gallery="guide_explore-kargil" style="display:none;">
+      <div class="tourism-container">
+        <div class="section-header-center">
+          <h2>Kargil Photo Gallery</h2>
+          <p>Curated scenes from Kargil, Suru Valley, and our Himalayan landscapes.</p>
+        </div>
+        <div class="gallery-grid tourism-gallery-grid"></div>
+      </div>
+    </section>
+
+    <section class="tourism-section alt-bg" data-cms-section="stay_cta">
       <div class="tourism-container">
         <div class="stay-cta-banner">
           <div>
@@ -239,3 +268,4 @@
   <script src="/assets/js/cms-hydrator.js" defer></script>
 </body>
 </html>
+

@@ -3,6 +3,7 @@ const helmet = require('helmet');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
 const rateLimit = require('express-rate-limit');
+const path = require('path');
 const env = require('./config/env');
 const { getOptimizedDir, getPropertiesStorageDir } = require('./services/mediaService');
 const authRoutes = require('./routes/authRoutes');
@@ -54,6 +55,15 @@ function createApp() {
 
     // Serve property-scoped and general optimized uploaded media safely
     app.use('/uploads/properties', express.static(getPropertiesStorageDir(), {
+        fallthrough: false,
+        maxAge: '30d',
+        setHeaders: (res) => {
+            res.setHeader('X-Content-Type-Options', 'nosniff');
+        }
+    }));
+
+    // Serve tourism-scoped uploaded media safely
+    app.use('/uploads/tourism', express.static(path.join(env.STORAGE_ABS_ROOT, 'tourism'), {
         fallthrough: false,
         maxAge: '30d',
         setHeaders: (res) => {
